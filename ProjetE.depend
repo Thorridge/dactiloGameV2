@@ -426,3 +426,28 @@
 
 1795098008 c:\worksspaceed\projete\include\gameconfig.h
 
+1797592065 source:c:\users\baptiste\pcodeblocks\dactilogame\main.cpp
+	"include/Game.h"
+
+1797592069 c:\users\baptiste\pcodeblocks\dactilogame\include\game.h
+	<SFML/Graphics.hpp>
+	"GameConfig.h"
+	"ParametresScreen.h"
+
+1797592069 c:\users\baptiste\pcodeblocks\dactilogame\include\gameconfig.h
+
+1797592069 c:\users\baptiste\pcodeblocks\dactilogame\include\parametresscreen.h
+	<SFML/Graphics.hpp>
+	"GameConfig.h"
+
+1797592069 source:c:\users\baptiste\pcodeblocks\dactilogame\src\game.cpp
+	"../include/Game.h"
+	<iostream>
+
+1797592069 source:c:\users\baptiste\pcodeblocks\dactilogame\src\parametresscreen.cpp
+	"../include/ParametresScreen.h"
+	<algorithm>
+	<iostream>
+	<sstream>
+	<string>
+
