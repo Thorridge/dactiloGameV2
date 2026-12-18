@@ -27,10 +27,6 @@
 *.ilk
 *.dSYM/
 
-# Dossiers de sortie classiques de Code::Blocks (à adapter si vous utilisez d'autres noms)
-bin/
-obj/
-
 # ==============================================================================
 # SFML 2.5.1 - Dépendances, DLL copiées et fichiers locaux
 # ==============================================================================
