@@ -1,0 +1,11 @@
+# Compilation Code::Blocks
+/obj/
+/bin/
+*.o
+*.depend
+*.layout
+*.exe
+
+# SFML : on garde include/, lib/ et bin/, mais pas la doc ni les exemples
+SFML-2.5.1/doc/
+SFML-2.5.1/examples/

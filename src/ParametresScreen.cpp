@@ -1,4 +1,4 @@
-#include "../include/ParametresScreen.h"
+#include "ParametresScreen.h"
 #include <algorithm>
 #include <iostream>
 #include <sstream>
@@ -23,7 +23,7 @@ ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2u& win
 
 bool ParametresScreen::chargerRessources()
 {
-    if (!m_bgTexture.loadFromFile("bin/Debug/fond_param.png"))
+    if (!m_bgTexture.loadFromFile("assets/images/fond_param.png"))
     {
         std::cout << "Impossible de charger fond_param.png" << std::endl;
         return false;
@@ -39,7 +39,7 @@ bool ParametresScreen::chargerRessources()
     {
         int val = 20 + i * 10;
         std::ostringstream oss;
-        oss << "bin/Debug/volume/volume_" << val << ".png";
+        oss << "assets/images/volume/volume_" << val << ".png";
         std::string chemin = oss.str();
 
         if (!m_volumeTextures[i].loadFromFile(chemin))

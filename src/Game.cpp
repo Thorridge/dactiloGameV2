@@ -1,4 +1,4 @@
-#include "../include/Game.h"
+#include "Game.h"
 #include <iostream>
 
 Game::Game()
@@ -14,7 +14,7 @@ Game::Game()
 
 bool Game::init()
 {
-    if (!m_menuTexture.loadFromFile("bin/Debug/fond.png"))
+    if (!m_menuTexture.loadFromFile("assets/images/fond.png"))
     {
         std::cout << "Impossible de charger fond.png" << std::endl;
         return false;
@@ -26,7 +26,7 @@ bool Game::init()
         static_cast<float>(m_window.getSize().y) / m_menuTexture.getSize().y
     );
 
-    if (!m_levelTexture.loadFromFile("bin/Debug/fond_level.png"))
+    if (!m_levelTexture.loadFromFile("assets/images/fond_level.png"))
     {
         std::cout << "Impossible de charger fond_level.png" << std::endl;
         return false;
@@ -38,7 +38,7 @@ bool Game::init()
         static_cast<float>(m_window.getSize().y) / m_levelTexture.getSize().y
     );
 
-    if (!m_font.loadFromFile("C:/Windows/Fonts/arial.ttf"))
+    if (!m_font.loadFromFile("assets/fonts/arial.ttf"))
     {
         std::cout << "Impossible de charger la police" << std::endl;
         return false;
