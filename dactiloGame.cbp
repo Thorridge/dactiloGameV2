@@ -54,9 +54,17 @@
 		</ExtraCommands>
 		<Unit filename="include/Game.h" />
 		<Unit filename="include/GameConfig.h" />
+		<Unit filename="include/Niveau1Screen.h" />
+		<Unit filename="include/NiveauScreen.h" />
+		<Unit filename="include/Outils.h" />
 		<Unit filename="include/ParametresScreen.h" />
+		<Unit filename="include/TextLoader.h" />
+		<Unit filename="include/TypingTest.h" />
 		<Unit filename="src/Game.cpp" />
+		<Unit filename="src/NiveauScreen.cpp" />
 		<Unit filename="src/ParametresScreen.cpp" />
+		<Unit filename="src/TextLoader.cpp" />
+		<Unit filename="src/TypingTest.cpp" />
 		<Unit filename="src/main.cpp" />
 		<Extensions>
 			<lib_finder disable_auto="1" />

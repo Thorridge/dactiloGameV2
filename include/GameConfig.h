@@ -1,11 +1,13 @@
 #ifndef GAMECONFIG_H
 #define GAMECONFIG_H
 
+// Les écrans du jeu (Game affiche celui qui correspond à l'état actuel)
 enum Etat
 {
-    MENU,
-    PARAMETRES,
-    LEVEL
+    MENU,        // menu principal
+    PARAMETRES,  // écran des paramètres
+    LEVEL,       // sélection du niveau (les boutons 1 à 5)
+    NIVEAU       // un niveau en cours de jeu (texte à taper)
 };
 
 enum TailleTexte
