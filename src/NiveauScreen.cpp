@@ -36,6 +36,7 @@ NiveauScreen::NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u&
     , m_champCombo(rectSurEcran(COMBO_X, COMBO_Y, COMBO_L, COMBO_H, windowSize))
     , m_champScore(rectSurEcran(SCORE_X, SCORE_Y, SCORE_L, SCORE_H, windowSize))
     , m_dernierTexte(-1)
+    , m_difficulte(MOYEN)
     , m_score(0)
     , m_combo(0)
     , m_typing(font)
@@ -79,13 +80,18 @@ bool NiveauScreen::chargerRessources()
         return false;
     }
 
-    // Texts of this level (assets/texts.json)
-    return chargerTextesDuNiveau("assets/texts.json", m_numero, m_textes);
+    // Texts of each difficulty (assets/textes.json)
+    return chargerTextes("assets/textes.json", "facile", m_textes[FACILE])
+        && chargerTextes("assets/textes.json", "moyen", m_textes[MOYEN])
+        && chargerTextes("assets/textes.json", "difficile", m_textes[DIFFICILE]);
 }
 
-void NiveauScreen::demarrer()
+void NiveauScreen::demarrer(Difficulte difficulte)
 {
-    if (m_textes.empty())
+    m_difficulte = difficulte;
+    const std::vector<std::string>& textes = m_textes[m_difficulte];
+
+    if (textes.empty())
     {
         return;
     }
@@ -94,18 +100,18 @@ void NiveauScreen::demarrer()
     int index;
     do
     {
-        index = std::rand() % static_cast<int>(m_textes.size());
-    } while (m_textes.size() > 1 && index == m_dernierTexte);
+        index = std::rand() % static_cast<int>(textes.size());
+    } while (textes.size() > 1 && index == m_dernierTexte);
     m_dernierTexte = index;
 
     // Try the biggest font first; if the wrapped text is taller than the frame,
     // make the font smaller until it fits (a long text must never leave the frame).
     float tailleImage = TAILLE_TEXTE_MAX;
-    m_typing.definirTexte(m_textes[index], m_zoneTexte, taille(tailleImage));
+    m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
     while (m_typing.getHauteurTexte() > m_zoneTexte.height && tailleImage > TAILLE_TEXTE_MIN)
     {
         tailleImage -= 2.f;
-        m_typing.definirTexte(m_textes[index], m_zoneTexte, taille(tailleImage));
+        m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
     }
 
     // The score and the combo restart from zero with every new text.
@@ -142,7 +148,7 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
     if (event.type == sf::Event::TextEntered && event.text.unicode == 13
         && (m_typing.estTermine() || m_typing.estArrete()))
     {
-        demarrer();
+        demarrer(m_difficulte);
         return false;
     }
 

@@ -68,7 +68,7 @@ add_custom_command(TARGET dactiloGame POST_BUILD
     VERBATIM
 )
 
-# Copy assets/ (images, fonts, texts.json) next to the executable at every build,
+# Copy assets/ (images, fonts, textes.json) next to the executable at every build,
 # even when no C++ file changed, so a new image or text is picked up.
 add_custom_target(copier_assets
     COMMAND "${CMAKE_COMMAND}" -E copy_directory

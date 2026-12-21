@@ -9,7 +9,7 @@
 // To create level 2:
 //   1. Copy this file to Niveau2Screen.h, then replace "Niveau1" with "Niveau2"
 //      everywhere and the number 1 with 2 in the constructor.
-//   2. Add texts in assets/texts.json with  "niveau": 2
+//   2. No text to add: every level uses the texts of the chosen difficulty (assets/textes.json)
 //   3. In Game.h  : #include "Niveau2Screen.h"  and  Niveau2Screen m_niveau2;
 //      In Game.cpp: initialize it like m_niveau1, call m_niveau2.chargerRessources()
 //      in init(), and add  case 2: ...  in Game::ouvrirNiveau().

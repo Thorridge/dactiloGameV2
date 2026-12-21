@@ -295,7 +295,7 @@ void Game::ouvrirNiveau(int numero)
     }
 
     m_numeroNiveau = numero;
-    m_niveauCourant->demarrer();   // picks a new text
+    m_niveauCourant->demarrer(m_difficulte);   // picks a new text
     m_etatActuel = JEU;
 }
 

@@ -4,15 +4,15 @@
 #include <string>
 #include <vector>
 
-// Reads the texts JSON file (assets/texts.json) and keeps only the texts
-// of the requested level.
+// Reads assets/textes.json and keeps only the texts of the requested difficulty.
+// "difficulte" is the key used in the file: "facile", "moyen" or "difficile".
 //
 // Expected file format:
-//   { "textes": [ { "niveau": 1, "texte": "Un premier texte..." },
-//                 { "niveau": 2, "texte": "Un texte du niveau 2..." } ] }
+//   { "facile": { "extraits": [ { "id": 1, "texte": "..." }, ... ] },
+//     "moyen": { ... }, "difficile": { ... } }
 //
 // Returns false (and prints the reason in the console) if the file is missing,
-// malformed, or contains no text for this level.
-bool chargerTextesDuNiveau(const std::string& chemin, int niveau, std::vector<std::string>& textes);
+// malformed, or contains no text for this difficulty.
+bool chargerTextes(const std::string& chemin, const std::string& difficulte, std::vector<std::string>& textes);
 
 #endif

@@ -26,7 +26,7 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 ```
 src/       C++ sources (main, Game, IntroVideo, ParametresScreen, NiveauScreen, TypingTest, TextLoader)
 include/   headers (+ nlohmann/json.hpp and pl_mpeg.h, two third-party single-header libraries)
-assets/    images/ (backgrounds, Retour button, volume images), fonts/, video/ (intro.mpg + intro.ogg), texts.json
+assets/    images/ (backgrounds, Retour button, volume images), fonts/, video/ (intro.mpg + intro.ogg), textes.json
 SFML-2.5.1/  SFML (include, lib, DLLs)
 ```
 
@@ -39,21 +39,23 @@ SFML-2.5.1/  SFML (include, lib, DLLs)
 - `IntroVideo`: plays the intro (picture from `intro.mpg` decoded by pl_mpeg, sound from `intro.ogg`
   played by `sf::Music`; the picture follows the sound to stay in sync). SFML has no video support.
 - `TypingTest`: the typing engine (colors, errors, timer), shared by all levels.
-- `TextLoader`: reads `assets/texts.json`.
+- `TextLoader`: reads `assets/textes.json`.
 
-## Texts (assets/texts.json)
+## Texts (assets/textes.json)
 
 ```json
-{ "textes": [ { "niveau": 1, "texte": "My text..." },
-              { "niveau": 2, "texte": "Another one..." } ] }
+{ "facile":    { "extraits": [ { "id": 1, "texte": "My text..." } ] },
+  "moyen":     { "extraits": [ { "id": 1, "texte": "Another one..." } ] },
+  "difficile": { "extraits": [ { "id": 1, "texte": "A third one..." } ] } }
 ```
 
-A new text only needs a new entry with the right level number.
+Each difficulty has its own list; a text is picked at random in the list of the chosen difficulty.
+A new text only needs a new entry in the right `extraits` list.
 
 ## Current state
 
 - Only level 1 is playable (the other boxes of the selection screen do nothing yet).
-- The time limit is 90 s (`tempsLimite()` in `NiveauScreen.h`, can be overridden per level).
+- The time limit is 240 s (`tempsLimite()` in `NiveauScreen.h`, can be overridden per level).
 - "Combo actuel" and "Score actuel" are displayed but always 0: the rules are not written yet
   (`definirCombo()` / `definirScore()` in `NiveauScreen.h` are ready for that).
-- The difficulty and the settings (volume, text size) are stored but not used by the levels yet.
+- The settings (volume, text size) are stored but not used by the levels yet.

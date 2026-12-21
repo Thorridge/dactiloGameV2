@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
+#include "GameConfig.h"
 #include "TypingTest.h"
 
 // =============================================================================
@@ -14,7 +15,7 @@
 //     ("Temps restant", "Combo actuel", "Score actuel"), a big frame for the text
 //     to type, and a lower frame used as a status bar
 //   - a "Retour" button (assets/images/bouton_retour.png) to go back to level selection
-//   - a text to type, picked at random in assets/texts.json among the texts of THIS level
+//   - a text to type, picked at random in assets/textes.json among the texts of THIS level
 //   - a countdown in the "Temps restant" box (the level ends when it reaches 0)
 //   - the "Combo actuel" and "Score actuel" boxes: PLACEHOLDERS for now. They show
 //     m_combo / m_score, which nobody changes yet (see definirCombo / definirScore).
@@ -41,7 +42,7 @@ public:
     bool chargerRessources();
 
     // To be called every time the player ENTERS the level: picks a new text.
-    void demarrer();
+    void demarrer(Difficulte difficulte);
 
     // To be called every frame: watches the countdown.
     void update();
@@ -55,7 +56,7 @@ protected:
     // ---- Extension points: override them in a special level ----
 
     // Time limit of the level, in seconds. Shown in the "Temps restant" box.
-    virtual float tempsLimite() const { return 90.f; }
+    virtual float tempsLimite() const { return 240.f; }
 
     // Called at the start of every game (after the text has been chosen).
     virtual void onDemarrage() {}
@@ -103,8 +104,9 @@ private:
     sf::FloatRect m_champCombo;
     sf::FloatRect m_champScore;
 
-    std::vector<std::string> m_textes;
+    std::vector<std::string> m_textes[NB_DIFFICULTES];   // one list of texts per difficulty
     int m_dernierTexte;
+    Difficulte m_difficulte;
 
     int m_score;   // placeholder, always 0 for now
     int m_combo;   // placeholder, always 0 for now
