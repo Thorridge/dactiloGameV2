@@ -4,9 +4,10 @@
 #include <sstream>
 #include <string>
 
-ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2u& windowSize)
+ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2f& tailleVue)
     : m_font(font)
-    , m_windowSize(windowSize)
+    , m_tailleVue(tailleVue)
+    // Clickable zones (logical 1920 x 1080 coordinates)
     , m_boutonMenu(228.f, 102.f, 240.f, 90.f)
     , m_boutonAppliquer(1458.f, 102.f, 240.f, 90.f)
     , m_volumeMoins(470.f, 385.f, 170.f, 110.f)
@@ -31,10 +32,11 @@ bool ParametresScreen::chargerRessources()
 
     m_bgSprite.setTexture(m_bgTexture);
     m_bgSprite.setScale(
-        static_cast<float>(m_windowSize.x) / m_bgTexture.getSize().x,
-        static_cast<float>(m_windowSize.y) / m_bgTexture.getSize().y
+        m_tailleVue.x / m_bgTexture.getSize().x,
+        m_tailleVue.y / m_bgTexture.getSize().y
     );
 
+    // One image per volume level: volume_20.png ... volume_80.png
     for (int i = 0; i < 7; ++i)
     {
         int val = 20 + i * 10;
@@ -52,58 +54,34 @@ bool ParametresScreen::chargerRessources()
     return true;
 }
 
-bool ParametresScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& window, GameConfig& config)
+bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& config)
 {
-    if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+    // Back to the menu: Game switches screen when we return true
+    if (m_boutonMenu.contains(souris))
     {
-        sf::Vector2f souris = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+        return true;
+    }
 
-        if (m_boutonMenu.contains(souris))
-        {
-            return true;
-        }
-
-        if (m_boutonAppliquer.contains(souris))
-        {
-            config.appliquer();
-            std::cout << "PARAMETRES APPLIQUES" << std::endl;
-        }
-
-        if (m_volumeMoins.contains(souris))
-        {
-            config.volume -= 10;
-            if (config.volume < 20)
-            {
-                config.volume = 20;
-            }
-        }
-
-        if (m_volumePlus.contains(souris))
-        {
-            config.volume += 10;
-            if (config.volume > 80)
-            {
-                config.volume = 80;
-            }
-        }
-
-        if (m_texteMoins.contains(souris))
-        {
-            config.tailleTexte--;
-            if (config.tailleTexte < PETITE)
-            {
-                config.tailleTexte = PETITE;
-            }
-        }
-
-        if (m_textePlus.contains(souris))
-        {
-            config.tailleTexte++;
-            if (config.tailleTexte > GRANDE)
-            {
-                config.tailleTexte = GRANDE;
-            }
-        }
+    if (m_boutonAppliquer.contains(souris))
+    {
+        config.appliquer();
+        std::cout << "PARAMETRES APPLIQUES" << std::endl;
+    }
+    else if (m_volumeMoins.contains(souris) && config.volume > 20)
+    {
+        config.volume -= 10;
+    }
+    else if (m_volumePlus.contains(souris) && config.volume < 80)
+    {
+        config.volume += 10;
+    }
+    else if (m_texteMoins.contains(souris) && config.tailleTexte > PETITE)
+    {
+        config.tailleTexte -= 1;
+    }
+    else if (m_textePlus.contains(souris) && config.tailleTexte < GRANDE)
+    {
+        config.tailleTexte += 1;
     }
 
     return false;
@@ -111,6 +89,7 @@ bool ParametresScreen::handleEvent(const sf::Event& event, const sf::RenderWindo
 
 void ParametresScreen::update(const GameConfig& config)
 {
+    // Text size label, centered in its zone
     if (config.tailleTexte == PETITE)
     {
         m_texteTaille.setString("PETITE");
@@ -124,11 +103,17 @@ void ParametresScreen::update(const GameConfig& config)
         m_texteTaille.setString("GRANDE");
     }
 
+    const sf::FloatRect limites = m_texteTaille.getLocalBounds();
+    m_texteTaille.setOrigin(
+        limites.left + limites.width / 2.f,
+        limites.top + limites.height / 2.f
+    );
     m_texteTaille.setPosition(
-        m_zoneTexte.left + 150.f,
-        m_zoneTexte.top + 15.f
+        m_zoneTexte.left + m_zoneTexte.width / 2.f,
+        m_zoneTexte.top + m_zoneTexte.height / 2.f
     );
 
+    // Volume image matching the current volume (clamped to the 7 available images)
     int indexVolume = (config.volume - 20) / 10;
     if (indexVolume < 0)
     {
@@ -139,6 +124,7 @@ void ParametresScreen::update(const GameConfig& config)
         indexVolume = 6;
     }
 
+    // Scale the image to fit its zone (keeping the ratio) and center it
     const sf::Texture& tex = m_volumeTextures[indexVolume];
     m_volumeSprite.setTexture(tex);
 

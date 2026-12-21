@@ -1,58 +1,105 @@
 #include "Game.h"
 #include "Outils.h"
+#include <array>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
 
+namespace
+{
+    // Clickable zones of the level selection screen (logical 1920 x 1080 coordinates,
+    // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty...
+    const sf::FloatRect FLECHE_GAUCHE(247.f, 556.f, 98.f, 151.f);
+    const sf::FloatRect FLECHE_DROITE(1594.f, 556.f, 97.f, 151.f);
+    // ...and the five level boxes (box number i opens level i + 1)
+    const std::array<sf::FloatRect, 5> CASES_NIVEAUX = {{
+        {398.f, 374.f, 321.f, 216.f},
+        {795.f, 374.f, 339.f, 216.f},
+        {1207.f, 374.f, 340.f, 216.f},
+        {592.f, 664.f, 339.f, 216.f},
+        {1007.f, 664.f, 340.f, 216.f}
+    }};
+}
+
 Game::Game()
     : m_window(sf::VideoMode::getDesktopMode(), "Dactylo Speed Simulator", sf::Style::Fullscreen)
-    , m_etatActuel(MENU)
+    , m_etatActuel(INTRO)   // the game starts with the intro video
+    , m_difficulte(MOYEN)
+    , m_numeroNiveau(0)
+    // Menu buttons (logical coordinates)
     , m_boutonJouer(783.f, 250.f, 330.f, 95.f)
     , m_boutonParametres(783.f, 370.f, 330.f, 95.f)
     , m_boutonQuitter(783.f, 490.f, 330.f, 95.f)
     , m_boutonRetour(228.f, 108.f, 240.f, 90.f)
-    , m_parametresScreen(m_font, m_window.getSize())
-    , m_niveau1(m_font, m_window.getSize())
+    , m_parametresScreen(m_font, TAILLE_VUE)
+    , m_niveau1(m_font, sf::Vector2u(TAILLE_VUE))
     , m_niveauCourant(nullptr)
 {
-    m_window.setFramerateLimit(60);
+}
 
-    // Boutons 1 à 5 de l'écran de sélection (positions mesurées sur fond_level.png)
-    const sf::Vector2u fenetre = m_window.getSize();
-    m_boutonsNiveaux[0] = rectSurEcran(350.f, 268.f, 275.f, 182.f, fenetre);
-    m_boutonsNiveaux[1] = rectSurEcran(693.f, 268.f, 295.f, 184.f, fenetre);
-    m_boutonsNiveaux[2] = rectSurEcran(1052.f, 268.f, 294.f, 184.f, fenetre);
-    m_boutonsNiveaux[3] = rectSurEcran(518.f, 518.f, 292.f, 185.f, fenetre);
-    m_boutonsNiveaux[4] = rectSurEcran(878.f, 518.f, 292.f, 185.f, fenetre);
+void Game::adapterVue()
+{
+    const sf::Vector2u taille = m_window.getSize();
+    if (taille.x == 0 || taille.y == 0)
+    {
+        return;
+    }
+
+    // Keep the 16:9 ratio of the logical screen
+    const float ratioEcran = static_cast<float>(taille.x) / taille.y;
+    const float ratioVue = TAILLE_VUE.x / TAILLE_VUE.y;
+    sf::FloatRect zone(0.f, 0.f, 1.f, 1.f);
+
+    // Center the game without stretching the buttons on screens that are not 16:9.
+    if (ratioEcran > ratioVue)
+    {
+        zone.width = ratioVue / ratioEcran;
+        zone.left = (1.f - zone.width) / 2.f;
+    }
+    else
+    {
+        zone.height = ratioEcran / ratioVue;
+        zone.top = (1.f - zone.height) / 2.f;
+    }
+
+    // The view always covers 1920 x 1080 logical units; the viewport is the part of the
+    // window where it is drawn (black bars around it when the ratio differs).
+    sf::View vue(sf::FloatRect(0.f, 0.f, TAILLE_VUE.x, TAILLE_VUE.y));
+    vue.setViewport(zone);
+    m_window.setView(vue);
+}
+
+bool Game::Fond::charger(const char* chemin)
+{
+    if (!texture.loadFromFile(chemin))
+    {
+        std::cerr << "Impossible de charger " << chemin << std::endl;
+        return false;
+    }
+
+    sprite.setTexture(texture);
+    // Stretch the image over the whole logical screen
+    sprite.setScale(
+        TAILLE_VUE.x / texture.getSize().x,
+        TAILLE_VUE.y / texture.getSize().y
+    );
+    return true;
 }
 
 bool Game::init()
 {
-    std::srand(static_cast<unsigned>(std::time(nullptr))); // pour les textes tirés au hasard
+    adapterVue();
+    m_window.setKeyRepeatEnabled(false);   // holding a key must not type the same letter again and again
+    m_window.setFramerateLimit(60);
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));   // random texts differ at every launch
 
-    if (!m_menuTexture.loadFromFile("assets/images/fond.png"))
+    if (!m_menu.charger("assets/images/fond.png") ||
+        !m_selections[FACILE].charger("assets/images/fond_level_facile.png") ||
+        !m_selections[MOYEN].charger("assets/images/fond_level_moyen.png") ||
+        !m_selections[DIFFICILE].charger("assets/images/fond_level_difficile.png"))
     {
-        std::cout << "Impossible de charger fond.png" << std::endl;
         return false;
     }
-
-    m_menuSprite.setTexture(m_menuTexture);
-    m_menuSprite.setScale(
-        static_cast<float>(m_window.getSize().x) / m_menuTexture.getSize().x,
-        static_cast<float>(m_window.getSize().y) / m_menuTexture.getSize().y
-    );
-
-    if (!m_levelTexture.loadFromFile("assets/images/fond_level.png"))
-    {
-        std::cout << "Impossible de charger fond_level.png" << std::endl;
-        return false;
-    }
-
-    m_levelSprite.setTexture(m_levelTexture);
-    m_levelSprite.setScale(
-        static_cast<float>(m_window.getSize().x) / m_levelTexture.getSize().x,
-        static_cast<float>(m_window.getSize().y) / m_levelTexture.getSize().y
-    );
 
     if (!m_font.loadFromFile("assets/fonts/arial.ttf"))
     {
@@ -60,15 +107,20 @@ bool Game::init()
         return false;
     }
 
-    if (!m_parametresScreen.chargerRessources())
+    // Each screen loads its own images
+    if (!m_parametresScreen.chargerRessources() || !m_niveau1.chargerRessources())
     {
         return false;
     }
 
-    // Un niveau = un écran : on charge ses ressources ici (fond, police, textes)
-    if (!m_niveau1.chargerRessources())
+    // Without the intro the game is still playable: we go straight to the menu.
+    if (m_intro.charger("assets/video/intro.mpg", "assets/video/intro.ogg", TAILLE_VUE, m_font))
     {
-        return false;
+        m_intro.demarrer(static_cast<float>(m_config.volumeApplique));
+    }
+    else
+    {
+        m_etatActuel = MENU;
     }
 
     return true;
@@ -79,6 +131,11 @@ void Game::run()
     while (m_window.isOpen())
     {
         processEvents();
+        if (!m_window.isOpen())
+        {
+            break;
+        }
+
         update();
         render();
     }
@@ -89,124 +146,142 @@ void Game::processEvents()
     sf::Event event;
     while (m_window.pollEvent(event))
     {
+        // State at the start of the event: a click that OPENS a level must not also
+        // be sent to that level.
+        const Etat etatAvant = m_etatActuel;
+
         if (event.type == sf::Event::Closed)
         {
             m_window.close();
+            return;
         }
 
-        if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
+        if (event.type == sf::Event::Resized)
+        {
+            adapterVue();
+        }
+        else if (m_etatActuel == INTRO)
+        {
+            // Escape, Space, Enter or a click on the "Passer" button skip the intro.
+            const bool touchePasser = event.type == sf::Event::KeyPressed &&
+                (event.key.code == sf::Keyboard::Escape ||
+                 event.key.code == sf::Keyboard::Space ||
+                 event.key.code == sf::Keyboard::Enter);
+
+            if (event.type == sf::Event::MouseMoved)
+            {
+                const sf::Vector2i pixel(event.mouseMove.x, event.mouseMove.y);
+                m_intro.survoler(m_window.mapPixelToCoords(pixel));   // hover effect on the button
+            }
+            else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+            {
+                const sf::Vector2i pixel(event.mouseButton.x, event.mouseButton.y);
+                if (m_intro.clicSurPasser(m_window.mapPixelToCoords(pixel)))
+                {
+                    terminerIntro();
+                }
+            }
+            else if (touchePasser)
+            {
+                terminerIntro();
+            }
+        }
+        else if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
         {
             if (m_etatActuel == MENU)
             {
                 m_window.close();
+                return;
             }
-            else if (m_etatActuel == NIVEAU)
+
+            // Escape goes back one screen: level -> level selection -> menu
+            m_etatActuel = (m_etatActuel == JEU) ? SELECTION_NIVEAU : MENU;
+        }
+        else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+        {
+            const sf::Vector2i pixel(event.mouseButton.x, event.mouseButton.y);
+            // Ignore clicks in the black bars, then convert to logical coordinates
+            if (m_window.getViewport(m_window.getView()).contains(pixel))
             {
-                m_etatActuel = LEVEL; // depuis un niveau, Échap revient à la sélection
-            }
-            else
-            {
-                m_etatActuel = MENU;
+                traiterClic(m_window.mapPixelToCoords(pixel));
+                if (!m_window.isOpen())
+                {
+                    return;
+                }
             }
         }
 
-        if (m_etatActuel == MENU)
+        // While playing, the level receives the events (typed letters, click on Retour).
+        // It returns true when the player clicked on "Retour".
+        if (etatAvant == JEU && m_etatActuel == JEU && m_niveauCourant != nullptr
+            && m_niveauCourant->handleEvent(event, m_window))
         {
-            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
-            {
-                sf::Vector2f souris = m_window.mapPixelToCoords(sf::Mouse::getPosition(m_window));
-
-                if (m_boutonJouer.contains(souris))
-                {
-                    m_etatActuel = LEVEL;
-                }
-                else if (m_boutonParametres.contains(souris))
-                {
-                    m_etatActuel = PARAMETRES;
-                }
-                else if (m_boutonQuitter.contains(souris))
-                {
-                    m_window.close();
-                }
-            }
-        }
-        else if (m_etatActuel == LEVEL)
-        {
-            if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
-            {
-                sf::Vector2f souris = m_window.mapPixelToCoords(sf::Mouse::getPosition(m_window));
-                if (m_boutonRetour.contains(souris))
-                {
-                    m_etatActuel = MENU;
-                }
-                else
-                {
-                    // Clic sur un des boutons 1 à 5
-                    for (int i = 0; i < 5; ++i)
-                    {
-                        if (m_boutonsNiveaux[i].contains(souris))
-                        {
-                            ouvrirNiveau(i + 1);
-                        }
-                    }
-                }
-            }
-        }
-        else if (m_etatActuel == NIVEAU)
-        {
-            // Le niveau gère ses touches ; il répond true quand on clique sur "Retour"
-            if (m_niveauCourant != nullptr && m_niveauCourant->handleEvent(event, m_window))
-            {
-                m_etatActuel = LEVEL;
-            }
-        }
-        else if (m_etatActuel == PARAMETRES)
-        {
-            bool retourMenu = m_parametresScreen.handleEvent(event, m_window, m_config);
-            if (retourMenu)
-            {
-                m_etatActuel = MENU;
-            }
+            m_etatActuel = SELECTION_NIVEAU;
         }
     }
 }
 
-void Game::update()
+void Game::traiterClic(const sf::Vector2f& souris)
 {
-    if (m_etatActuel == PARAMETRES)
-    {
-        m_parametresScreen.update(m_config);
-    }
-}
-
-void Game::render()
-{
-    m_window.clear();
-
     if (m_etatActuel == MENU)
     {
-        m_window.draw(m_menuSprite);
-    }
-    else if (m_etatActuel == LEVEL)
-    {
-        m_window.draw(m_levelSprite);
-    }
-    else if (m_etatActuel == NIVEAU)
-    {
-        if (m_niveauCourant != nullptr)
+        if (m_boutonJouer.contains(souris))
         {
-            m_niveauCourant->draw(m_window);
+            m_difficulte = MOYEN;
+            m_numeroNiveau = 0;
+            m_etatActuel = SELECTION_NIVEAU;
+        }
+        else if (m_boutonParametres.contains(souris))
+        {
+            m_etatActuel = PARAMETRES;
+        }
+        else if (m_boutonQuitter.contains(souris))
+        {
+            m_window.close();
         }
     }
-    else if (m_etatActuel == PARAMETRES)
+    else if (m_etatActuel == SELECTION_NIVEAU)
     {
-        m_parametresScreen.draw(m_window);
+        traiterSelection(souris);
     }
-
-    m_window.display();
+    else if (m_etatActuel == PARAMETRES && m_parametresScreen.traiterClic(souris, m_config))
+    {
+        m_etatActuel = MENU;
+    }
 }
 
-// Ouvre le niveau demandé (1 à 5). Les niveaux pas encore créés sont ignorés.
+void Game::traiterSelection(const sf::Vector2f& souris)
+{
+    if (m_boutonRetour.contains(souris))
+    {
+        m_etatActuel = MENU;
+        return;
+    }
+
+    if (m_difficulte != FACILE && FLECHE_GAUCHE.contains(souris))
+    {
+        m_difficulte = (m_difficulte == MOYEN) ? FACILE : MOYEN;
+        return;
+    }
+
+    if (m_difficulte != DIFFICILE && FLECHE_DROITE.contains(souris))
+    {
+        m_difficulte = (m_difficulte == MOYEN) ? DIFFICILE : MOYEN;
+        return;
+    }
+
+    for (std::size_t i = 0; i < CASES_NIVEAUX.size(); ++i)
+    {
+        if (CASES_NIVEAUX[i].contains(souris))
+        {
+            ouvrirNiveau(static_cast<int>(i) + 1);
+            return;
+        }
+    }
+}
+
+// Starts level "numero". To add a level, add a case here (see Niveau1Screen.h).
+// The difficulty (m_difficulte) is not used by the levels yet.
 void Game::ouvrirNiveau(int numero)
 {
     switch (numero)
@@ -214,13 +289,66 @@ void Game::ouvrirNiveau(int numero)
     case 1:
         m_niveauCourant = &m_niveau1;
         break;
-    // case 2:
-    //     m_niveauCourant = &m_niveau2;
-    //     break;
     default:
-        return; // ce niveau n'existe pas encore : on ne fait rien
+        std::cout << "Le niveau " << numero << " n'est pas encore disponible" << std::endl;
+        return;   // stay on the selection screen
     }
 
-    m_niveauCourant->demarrer(); // choisit un nouveau texte
-    m_etatActuel = NIVEAU;
+    m_numeroNiveau = numero;
+    m_niveauCourant->demarrer();   // picks a new text
+    m_etatActuel = JEU;
+}
+
+void Game::terminerIntro()
+{
+    m_intro.arreter();
+    m_etatActuel = MENU;
+}
+
+void Game::update()
+{
+    if (m_etatActuel == INTRO)
+    {
+        m_intro.update();   // decodes the frames matching the sound position
+        if (m_intro.estFinie())
+        {
+            terminerIntro();
+        }
+    }
+    else if (m_etatActuel == PARAMETRES)
+    {
+        m_parametresScreen.update(m_config);
+    }
+    else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
+    {
+        m_niveauCourant->update();   // countdown
+    }
+}
+
+void Game::render()
+{
+    m_window.clear(sf::Color::Black);   // the black bars around the view stay black
+
+    if (m_etatActuel == INTRO)
+    {
+        m_intro.draw(m_window);
+    }
+    else if (m_etatActuel == MENU)
+    {
+        m_window.draw(m_menu.sprite);
+    }
+    else if (m_etatActuel == SELECTION_NIVEAU)
+    {
+        m_window.draw(m_selections[m_difficulte].sprite);
+    }
+    else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
+    {
+        m_niveauCourant->draw(m_window);
+    }
+    else if (m_etatActuel == PARAMETRES)
+    {
+        m_parametresScreen.draw(m_window);
+    }
+
+    m_window.display();
 }

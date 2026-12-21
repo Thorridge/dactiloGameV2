@@ -6,36 +6,41 @@
 #include <vector>
 
 // =============================================================================
-// TypingTest = le "moteur" de saisie. Il est identique pour TOUS les niveaux.
+// TypingTest = the typing "engine". It is the same for ALL levels.
 //
-// Il s'occupe de :
-//   - afficher un texte à taper, avec retour à la ligne automatique
-//   - lire les touches tapées par le joueur (événement TextEntered de SFML)
-//   - colorer chaque lettre : vert = bonne, rouge = fausse
-//   - compter les erreurs et mesurer le temps
+// It takes care of:
+//   - displaying a text to type, with automatic line wrapping
+//   - reading the keys typed by the player (SFML TextEntered event)
+//   - coloring each letter: green = correct, red = wrong
+//   - counting the errors and measuring the time
 //
-// Il ne dessine PAS le décor, le titre ni les boutons : c'est le rôle de
-// NiveauScreen (le fond et les boutons changent d'un niveau à l'autre).
+// It does NOT draw the background, the boxes or the buttons: that is the job of
+// NiveauScreen (the decor changes from one level to another).
 // =============================================================================
 class TypingTest
 {
 public:
     explicit TypingTest(const sf::Font& font);
 
-    // Prépare un nouveau texte. "zone" = rectangle de l'écran où le texte est dessiné
-    // (les lignes sont coupées pour ne pas dépasser sa largeur).
+    // Prepares a new text. "zone" = rectangle of the screen where the text is drawn
+    // (lines are wrapped so they do not exceed its width).
     void definirTexte(const std::string& texteUtf8, const sf::FloatRect& zone, unsigned int taillePolice);
 
-    // À appeler pour chaque événement SFML : s'occupe des touches tapées.
+    // To be called for every SFML event: handles the typed keys.
     void handleEvent(const sf::Event& event);
 
     void draw(sf::RenderWindow& window) const;
 
-    bool  estTermine() const { return m_termine; }
+    // Stops the test (typing is ignored from now on). Used when the time runs out.
+    void arreter();
+
+    bool  estTermine() const { return m_termine; }   // last letter reached (errors are counted)
+    bool  estArrete() const { return m_arrete; }     // stopped by arreter()
     int   getErreurs() const { return m_erreurs; }
-    float getTemps() const;           // secondes (le chrono démarre à la 1re lettre)
-    float getProgression() const;     // de 0.0 (rien tapé) à 1.0 (texte complet)
-    float getMotsParMinute() const;   // 1 mot = 5 caractères (règle habituelle)
+    float getTemps() const;           // seconds (the timer starts at the 1st letter)
+    float getProgression() const;     // from 0.0 (nothing typed) to 1.0 (complete text)
+    float getMotsParMinute() const;   // 1 word = 5 characters (usual convention)
+    float getHauteurTexte() const;    // height in pixels of the wrapped text (to check it fits)
 
 private:
     void retournerALaLigne(const sf::FloatRect& zone);
@@ -45,14 +50,15 @@ private:
     const sf::Font& m_font;
     unsigned int m_taille;
 
-    sf::String m_cible;   // le texte à taper
-    sf::String m_saisie;  // ce que le joueur a tapé jusqu'ici
+    sf::String m_cible;   // the text to type
+    sf::String m_saisie;  // what the player has typed so far
 
-    sf::Text m_texteAffiche;          // tout le texte, en gris
-    std::vector<sf::Text> m_lettres;  // une lettre = un sf::Text, repeinte en vert/rouge une fois tapée
+    sf::Text m_texteAffiche;          // the whole text, in gray
+    std::vector<sf::Text> m_lettres;  // one letter = one sf::Text, repainted green/red once typed
 
     int m_erreurs;
     bool m_termine;
+    bool m_arrete;
     bool m_chronoLance;
     sf::Clock m_horloge;
     float m_tempsFinal;

@@ -4,15 +4,15 @@
 #include <string>
 #include <vector>
 
-// Lit le fichier JSON des textes (assets/texts.json) et récupère
-// uniquement les textes du niveau demandé.
+// Reads the texts JSON file (assets/texts.json) and keeps only the texts
+// of the requested level.
 //
-// Format attendu du fichier :
+// Expected file format:
 //   { "textes": [ { "niveau": 1, "texte": "Un premier texte..." },
 //                 { "niveau": 2, "texte": "Un texte du niveau 2..." } ] }
 //
-// Retourne false (et affiche la raison dans la console) si le fichier est
-// absent, mal formé, ou ne contient aucun texte pour ce niveau.
+// Returns false (and prints the reason in the console) if the file is missing,
+// malformed, or contains no text for this level.
 bool chargerTextesDuNiveau(const std::string& chemin, int niveau, std::vector<std::string>& textes);
 
 #endif

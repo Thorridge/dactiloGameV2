@@ -3,13 +3,19 @@
 
 #include <SFML/Graphics.hpp>
 
-// Taille des images de fond (fond_level.png, fond_niveau.png) :
-// toutes les positions de boutons ont été mesurées sur ces images.
+// The game works in a FIXED logical resolution of 1920 x 1080. Game::adapterVue()
+// stretches/letterboxes this logical screen onto the real window, so every button
+// rectangle, background and text position is written once, in these coordinates,
+// whatever the monitor resolution is.
+const sf::Vector2f TAILLE_VUE(1920.f, 1080.f);
+
+// Size of the level background image (fond_level.png): every position on the level
+// screen (text zone, boxes, Retour button...) was measured on this image.
 const sf::Vector2u TAILLE_IMAGE_FOND(1672, 941);
 
-// Convertit un rectangle mesuré sur l'image de fond (en pixels de l'image)
-// en rectangle à l'écran, quelle que soit la résolution de la fenêtre.
-// Le fond est étiré sur toute la fenêtre, les rectangles le sont donc aussi.
+// Converts a rectangle measured on the background image (in image pixels) into a
+// rectangle in logical screen coordinates ("fenetre" = the logical size, TAILLE_VUE).
+// The background is stretched over the whole logical screen, so the rectangles are too.
 inline sf::FloatRect rectSurEcran(float x, float y, float largeur, float hauteur,
                                   const sf::Vector2u& fenetre)
 {

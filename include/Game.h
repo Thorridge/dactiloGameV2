@@ -3,9 +3,11 @@
 
 #include <SFML/Graphics.hpp>
 #include "GameConfig.h"
-#include "ParametresScreen.h"
+#include "IntroVideo.h"
 #include "Niveau1Screen.h"
+#include "ParametresScreen.h"
 
+// The game: owns the window and switches between the screens (see enum Etat).
 class Game
 {
 public:
@@ -14,33 +16,45 @@ public:
     void run();
 
 private:
+    void adapterVue();                                  // keeps the 1920 x 1080 view on any window size
     void processEvents();
+    void traiterClic(const sf::Vector2f& souris);       // click in logical coordinates
+    void traiterSelection(const sf::Vector2f& souris);  // clicks on the level selection screen
+    void ouvrirNiveau(int numero);
+    void terminerIntro();                               // stops the intro and goes to the menu
     void update();
     void render();
-    void ouvrirNiveau(int numero);
 
     sf::RenderWindow m_window;
     Etat m_etatActuel;
+    Difficulte m_difficulte;
+    int m_numeroNiveau;
     GameConfig m_config;
     sf::Font m_font;
 
-    sf::Texture m_menuTexture;
-    sf::Sprite m_menuSprite;
+    // A full-screen background image
+    struct Fond
+    {
+        sf::Texture texture;
+        sf::Sprite sprite;
 
-    sf::Texture m_levelTexture;
-    sf::Sprite m_levelSprite;
+        bool charger(const char* chemin);
+    };
+
+    Fond m_menu;
+    Fond m_selections[NB_DIFFICULTES];   // one level selection background per difficulty
 
     sf::FloatRect m_boutonJouer;
     sf::FloatRect m_boutonParametres;
     sf::FloatRect m_boutonQuitter;
     sf::FloatRect m_boutonRetour;
-    sf::FloatRect m_boutonsNiveaux[5]; // boutons 1 à 5 de l'écran de sélection
 
+    IntroVideo m_intro;
     ParametresScreen m_parametresScreen;
 
-    // Les niveaux. Pour en ajouter un : voir le mode d'emploi dans Niveau1Screen.h
+    // Levels. Only level 1 exists for now (see Niveau1Screen.h to add the others).
     Niveau1Screen m_niveau1;
-    NiveauScreen* m_niveauCourant; // le niveau affiché quand l'état est NIVEAU
+    NiveauScreen* m_niveauCourant;   // level being played (nullptr outside the JEU state)
 };
 
 #endif

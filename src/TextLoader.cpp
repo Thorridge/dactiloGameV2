@@ -14,8 +14,8 @@ bool chargerTextesDuNiveau(const std::string& chemin, int niveau, std::vector<st
         return false;
     }
 
-    // allow_exceptions = false : si le JSON est cassé on obtient "discarded"
-    // au lieu d'un plantage.
+    // allow_exceptions = false: if the JSON is broken we get a "discarded" value
+    // instead of a crash.
     nlohmann::json donnees = nlohmann::json::parse(fichier, nullptr, false);
     if (donnees.is_discarded() || !donnees.is_object() || !donnees.contains("textes"))
     {

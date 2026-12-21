@@ -1,13 +1,22 @@
 #ifndef GAMECONFIG_H
 #define GAMECONFIG_H
 
-// Les écrans du jeu (Game affiche celui qui correspond à l'état actuel)
+// The screens of the game (the state machine of Game)
 enum Etat
 {
-    MENU,        // menu principal
-    PARAMETRES,  // écran des paramètres
-    LEVEL,       // sélection du niveau (les boutons 1 à 5)
-    NIVEAU       // un niveau en cours de jeu (texte à taper)
+    INTRO,   // intro video, shown at startup
+    MENU,
+    PARAMETRES,
+    SELECTION_NIVEAU,
+    JEU
+};
+
+enum Difficulte
+{
+    FACILE,
+    MOYEN,
+    DIFFICILE,
+    NB_DIFFICULTES
 };
 
 enum TailleTexte
@@ -17,6 +26,9 @@ enum TailleTexte
     GRANDE = 2
 };
 
+// Settings chosen in the settings screen.
+// "volume" / "tailleTexte" are the values being edited; the "...Applique" ones
+// are the values validated with the "Appliquer" button (the ones the game should use).
 struct GameConfig
 {
     int volume;

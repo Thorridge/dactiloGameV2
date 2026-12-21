@@ -4,31 +4,32 @@
 #include "NiveauScreen.h"
 
 // =============================================================================
-// Niveau 1  -  MODÈLE À COPIER POUR LES AUTRES NIVEAUX
+// Level 1  -  TEMPLATE TO COPY FOR THE OTHER LEVELS
 //
-// Pour créer le niveau 2 :
-//   1. Copier ce fichier en Niveau2Screen.h, puis remplacer partout "Niveau1" par "Niveau2"
-//      et le numéro 1 par 2 dans le constructeur.
-//   2. Ajouter dans assets/texts.json des textes avec  "niveau": 2
-//   3. Dans Game.h  : #include "Niveau2Screen.h"  et  Niveau2Screen m_niveau2;
-//      Dans Game.cpp : l'initialiser comme m_niveau1, appeler m_niveau2.chargerRessources()
-//      dans init(), et ajouter  case 2: ...  dans Game::ouvrirNiveau().
-//   4. Dans dactiloGame.cbp : ajouter la ligne <Unit filename="include/Niveau2Screen.h" />
-//      (ou clic droit sur le projet > Add files).
+// To create level 2:
+//   1. Copy this file to Niveau2Screen.h, then replace "Niveau1" with "Niveau2"
+//      everywhere and the number 1 with 2 in the constructor.
+//   2. Add texts in assets/texts.json with  "niveau": 2
+//   3. In Game.h  : #include "Niveau2Screen.h"  and  Niveau2Screen m_niveau2;
+//      In Game.cpp: initialize it like m_niveau1, call m_niveau2.chargerRessources()
+//      in init(), and add  case 2: ...  in Game::ouvrirNiveau().
+//   4. Add the new file to the build: in CMakeLists.txt (header list) and in
+//      dactiloGame.cbp (<Unit filename="include/Niveau2Screen.h" />, or right click
+//      on the project > Add files).
 //
-// Le niveau 1 n'a aucune particularité : tout le comportement vient de NiveauScreen.
-// Un niveau spécial redéfinit seulement ce dont il a besoin, par exemple :
+// Level 1 has no particularity: all of its behavior comes from NiveauScreen.
+// A special level only overrides what it needs, for example:
 //
-//   std::string titre() const override { return "Niveau 3 : la vitesse"; }
-//   void onDemarrage() override { /* remettre un compte à rebours à zéro... */ }
-//   void onTermine() override   { /* débloquer le niveau suivant, jouer un son... */ }
-//   void dessinerSpecifique(sf::RenderWindow& window) const override { /* dessiner en plus */ }
+//   float tempsLimite() const override { return 60.f; }   // a shorter countdown
+//   void onDemarrage() override { /* reset a bonus, a counter... */ }
+//   void onTermine() override   { /* unlock the next level, play a sound... */ }
+//   void dessinerSpecifique(sf::RenderWindow& window) const override { /* draw more */ }
 // =============================================================================
 class Niveau1Screen : public NiveauScreen
 {
 public:
     Niveau1Screen(const sf::Font& font, const sf::Vector2u& windowSize)
-        : NiveauScreen(1, font, windowSize)   // 1 = numéro du niveau (sert à choisir les textes)
+        : NiveauScreen(1, font, windowSize)   // 1 = level number (used to pick the texts)
     {
     }
 };
