@@ -3,6 +3,7 @@
 
 #include <SFML/Graphics.hpp>
 #include "GameConfig.h"
+#include "IntroVideo.h"
 #include "ParametresScreen.h"
 
 class Game
@@ -18,6 +19,7 @@ private:
     void traiterClic(const sf::Vector2f& souris);
     void traiterSelection(const sf::Vector2f& souris);
     void ouvrirNiveau(int numero);
+    void terminerIntro();
     void update();
     void render();
 
@@ -46,6 +48,7 @@ private:
     sf::FloatRect m_boutonRetour;
 
     ParametresScreen m_parametresScreen;
+    IntroVideo m_intro;
 };
 
 #endif

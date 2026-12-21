@@ -20,7 +20,7 @@ namespace
 
 Game::Game()
     : m_window(sf::VideoMode::getDesktopMode(), "Dactylo Speed Simulator", sf::Style::Fullscreen)
-    , m_etatActuel(MENU)
+    , m_etatActuel(INTRO)
     , m_difficulte(MOYEN)
     , m_numeroNiveau(0)
     , m_boutonJouer(783.f, 250.f, 330.f, 95.f)
@@ -96,7 +96,22 @@ bool Game::init()
         return false;
     }
 
-    return m_parametresScreen.chargerRessources();
+    if (!m_parametresScreen.chargerRessources())
+    {
+        return false;
+    }
+
+    // Sans l'intro, le jeu reste jouable : on passe directement au menu.
+    if (m_intro.charger("ressources/intro.mpg", "ressources/intro.ogg", TAILLE_VUE, m_font))
+    {
+        m_intro.demarrer(static_cast<float>(m_config.volumeApplique));
+    }
+    else
+    {
+        m_etatActuel = MENU;
+    }
+
+    return true;
 }
 
 void Game::run()
@@ -128,6 +143,32 @@ void Game::processEvents()
         if (event.type == sf::Event::Resized)
         {
             adapterVue();
+        }
+        else if (m_etatActuel == INTRO)
+        {
+            // Echap, Espace, Entree ou un clic sur le bouton "Passer" passent l'intro.
+            const bool touchePasser = event.type == sf::Event::KeyPressed &&
+                (event.key.code == sf::Keyboard::Escape ||
+                 event.key.code == sf::Keyboard::Space ||
+                 event.key.code == sf::Keyboard::Enter);
+
+            if (event.type == sf::Event::MouseMoved)
+            {
+                const sf::Vector2i pixel(event.mouseMove.x, event.mouseMove.y);
+                m_intro.survoler(m_window.mapPixelToCoords(pixel));
+            }
+            else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+            {
+                const sf::Vector2i pixel(event.mouseButton.x, event.mouseButton.y);
+                if (m_intro.clicSurPasser(m_window.mapPixelToCoords(pixel)))
+                {
+                    terminerIntro();
+                }
+            }
+            else if (touchePasser)
+            {
+                terminerIntro();
+            }
         }
         else if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
         {
@@ -219,9 +260,23 @@ void Game::ouvrirNiveau(int numero)
     m_etatActuel = JEU;
 }
 
+void Game::terminerIntro()
+{
+    m_intro.arreter();
+    m_etatActuel = MENU;
+}
+
 void Game::update()
 {
-    if (m_etatActuel == PARAMETRES)
+    if (m_etatActuel == INTRO)
+    {
+        m_intro.update();
+        if (m_intro.estFinie())
+        {
+            terminerIntro();
+        }
+    }
+    else if (m_etatActuel == PARAMETRES)
     {
         m_parametresScreen.update(m_config);
     }
@@ -231,7 +286,11 @@ void Game::render()
 {
     m_window.clear(sf::Color::Black);
 
-    if (m_etatActuel == MENU)
+    if (m_etatActuel == INTRO)
+    {
+        m_intro.draw(m_window);
+    }
+    else if (m_etatActuel == MENU)
     {
         m_window.draw(m_menu.sprite);
     }

@@ -3,6 +3,7 @@
 
 enum Etat
 {
+    INTRO,
     MENU,
     PARAMETRES,
     SELECTION_NIVEAU,
