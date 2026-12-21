@@ -4,8 +4,10 @@
 #include <SFML/Graphics.hpp>
 #include "GameConfig.h"
 #include "IntroVideo.h"
+#include "Niveau1Screen.h"
 #include "ParametresScreen.h"
 
+// The game: owns the window and switches between the screens (see enum Etat).
 class Game
 {
 public:
@@ -14,12 +16,12 @@ public:
     void run();
 
 private:
-    void adapterVue();
+    void adapterVue();                                  // keeps the 1920 x 1080 view on any window size
     void processEvents();
-    void traiterClic(const sf::Vector2f& souris);
-    void traiterSelection(const sf::Vector2f& souris);
+    void traiterClic(const sf::Vector2f& souris);       // click in logical coordinates
+    void traiterSelection(const sf::Vector2f& souris);  // clicks on the level selection screen
     void ouvrirNiveau(int numero);
-    void terminerIntro();
+    void terminerIntro();                               // stops the intro and goes to the menu
     void update();
     void render();
 
@@ -30,6 +32,7 @@ private:
     GameConfig m_config;
     sf::Font m_font;
 
+    // A full-screen background image
     struct Fond
     {
         sf::Texture texture;
@@ -39,16 +42,19 @@ private:
     };
 
     Fond m_menu;
-    Fond m_selections[NB_DIFFICULTES];
-    Fond m_jeu;
+    Fond m_selections[NB_DIFFICULTES];   // one level selection background per difficulty
 
     sf::FloatRect m_boutonJouer;
     sf::FloatRect m_boutonParametres;
     sf::FloatRect m_boutonQuitter;
     sf::FloatRect m_boutonRetour;
 
-    ParametresScreen m_parametresScreen;
     IntroVideo m_intro;
+    ParametresScreen m_parametresScreen;
+
+    // Levels. Only level 1 exists for now (see Niveau1Screen.h to add the others).
+    Niveau1Screen m_niveau1;
+    NiveauScreen* m_niveauCourant;   // level being played (nullptr outside the JEU state)
 };
 
 #endif

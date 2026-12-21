@@ -1,23 +1,28 @@
-// Le code de pl_mpeg doit etre compile dans un seul fichier : celui-ci.
-// pl_mpeg.h utilise FILE sans inclure <cstdio> lui-meme.
+// Decoding video without optimization takes ~21 ms per frame (30 frames per second are
+// needed): we optimize this file even in Debug, which brings it down to ~8 ms.
+// (The pragma works the same in Code::Blocks and in CLion.)
+#pragma GCC optimize("O2")
+
+// The pl_mpeg code must be compiled in a single file: this one.
+// pl_mpeg.h uses FILE without including <cstdio> itself.
 #include <cstdio>
 #define PL_MPEG_IMPLEMENTATION
-#include "../include/pl_mpeg.h"
+#include "pl_mpeg.h"
 
-#include "../include/IntroVideo.h"
+#include "IntroVideo.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
 
 namespace
 {
-    const double DUREE_IMAGE = 1.0 / 30.0; // la video est en 30 images par seconde
+    const double DUREE_IMAGE = 1.0 / 30.0; // the video runs at 30 frames per second
 
-    // Le bouton apparait en fondu pour ne pas gacher le debut de l'intro.
+    // The button fades in so it does not spoil the beginning of the intro.
     const float DEBUT_FONDU_BOUTON = 1.5f;
     const float DUREE_FONDU_BOUTON = 1.0f;
 
-    // Memes teintes que les planches de bois du menu.
+    // Same tints as the wooden boards of the menu.
     const sf::Color BOIS(217, 160, 90);
     const sf::Color BOIS_SURVOL(240, 194, 123);
     const sf::Color BORD_BOIS(90, 46, 16);
@@ -30,7 +35,7 @@ namespace
         return couleur;
     }
 
-    // SFML n'a pas de rectangle a coins arrondis : on le construit point par point.
+    // SFML has no rounded rectangle: we build it point by point.
     sf::ConvexShape rectangleArrondi(const sf::FloatRect& zone, float rayon)
     {
         const int pointsParCoin = 8;
@@ -85,7 +90,7 @@ bool IntroVideo::charger(const char* cheminVideo, const char* cheminSon, const s
         return false;
     }
 
-    // Le son vient du fichier .ogg, pas de la video.
+    // The sound comes from the .ogg file, not from the video.
     plm_set_audio_enabled(m_plm, 0);
 
     const int largeur = plm_get_width(m_plm);
@@ -102,7 +107,7 @@ bool IntroVideo::charger(const char* cheminVideo, const char* cheminSon, const s
         return false;
     }
 
-    // pl_mpeg ne touche pas a la transparence : on la met a 255 une fois pour toutes.
+    // pl_mpeg does not touch the transparency: we set it to 255 once and for all.
     m_pixels.assign(static_cast<std::size_t>(largeur) * hauteur * 4, 255);
     m_texture.update(m_pixels.data());
     m_texture.setSmooth(true);
@@ -134,8 +139,8 @@ void IntroVideo::update()
 
     const double tempsSon = m_son.getPlayingOffset().asSeconds();
 
-    // On decode jusqu'a rattraper le son. Si le PC rame, des images sont
-    // sautees mais la video reste calee sur la voix.
+    // We decode until we catch up with the sound. If the PC is slow, some frames
+    // are skipped but the video stays in sync with the voice.
     plm_frame_t* image = nullptr;
     while (m_tempsImageSuivante <= tempsSon)
     {
@@ -150,7 +155,7 @@ void IntroVideo::update()
         m_tempsImageSuivante = image->time + DUREE_IMAGE;
     }
 
-    // Le decodeur reutilise sa memoire : on convertit l'image tout de suite.
+    // The decoder reuses its memory: we convert the frame right away.
     if (image)
     {
         plm_frame_to_rgba(image, m_pixels.data(), static_cast<int>(image->width) * 4);
@@ -187,7 +192,7 @@ void IntroVideo::survoler(const sf::Vector2f& souris)
 
 bool IntroVideo::clicSurPasser(const sf::Vector2f& souris) const
 {
-    // Tant que le bouton est presque invisible, on ne peut pas cliquer dessus.
+    // While the button is almost invisible, it cannot be clicked.
     return opaciteBouton() > 0.3f && m_boutonPasser.contains(souris);
 }
 
@@ -207,7 +212,7 @@ void IntroVideo::dessinerBouton(sf::RenderWindow& window) const
 
     const bool survol = m_survol && opacite > 0.3f;
 
-    // Ombre, puis planche de bois.
+    // Shadow, then wooden board.
     sf::FloatRect ombre = m_boutonPasser;
     ombre.left += 5.f;
     ombre.top += 7.f;
@@ -221,7 +226,7 @@ void IntroVideo::dessinerBouton(sf::RenderWindow& window) const
     planche.setOutlineThickness(4.f);
     window.draw(planche);
 
-    // "Passer" suivi d'une double fleche dessinee (la police n'a pas le symbole).
+    // "Passer" followed by a drawn double arrow (the font does not have the symbol).
     sf::Text texte("Passer", *m_police, 38);
     texte.setStyle(sf::Text::Bold);
     texte.setFillColor(avecAlpha(TEXTE_BOIS, opacite));
@@ -244,7 +249,7 @@ void IntroVideo::dessinerBouton(sf::RenderWindow& window) const
         window.draw(fleche);
     }
 
-    // Rappel du raccourci clavier au-dessus du bouton.
+    // Reminder of the keyboard shortcut above the button.
     sf::Text aide("Espace pour passer", *m_police, 24);
     aide.setFillColor(avecAlpha(TEXTE_AIDE, opacite * 0.8f));
     const sf::FloatRect bornesAide = aide.getLocalBounds();

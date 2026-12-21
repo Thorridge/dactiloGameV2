@@ -5,12 +5,12 @@
 #include <SFML/Graphics.hpp>
 #include <vector>
 
-// Declare dans pl_mpeg.h, qui n'est inclus que dans IntroVideo.cpp.
+// Declared in pl_mpeg.h, which is only included in IntroVideo.cpp.
 struct plm_t;
 
-// Lit la video d'introduction : l'image vient d'un fichier .mpg (decode par
-// pl_mpeg) et le son d'un fichier .ogg (lu par sf::Music). L'image suit le
-// temps de la musique pour que la voix et la video restent synchronisees.
+// Plays the intro video: the picture comes from an .mpg file (decoded by pl_mpeg)
+// and the sound from an .ogg file (played by sf::Music). The picture follows the
+// time of the music so that the voice and the video stay synchronized.
 class IntroVideo
 {
 public:
@@ -25,11 +25,12 @@ public:
     bool estFinie() const;
     void draw(sf::RenderWindow& window) const;
 
-    // Bouton "Passer" (coordonnees de la vue 1920x1080).
+    // "Passer" (skip) button (coordinates of the 1920x1080 view).
     void survoler(const sf::Vector2f& souris);
     bool clicSurPasser(const sf::Vector2f& souris) const;
 
 private:
+    // Not copyable (it owns the decoder): declared but never defined
     IntroVideo(const IntroVideo&);
     IntroVideo& operator=(const IntroVideo&);
 

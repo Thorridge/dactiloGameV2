@@ -1,0 +1,15 @@
+# Code::Blocks build
+/obj/
+/bin/
+*.o
+*.depend
+*.layout
+*.exe
+
+# CLion / CMake build and IDE files
+/cmake-build-*/
+/.idea/
+
+# SFML: we keep include/, lib/ and bin/, but not the doc nor the examples
+SFML-2.5.1/doc/
+SFML-2.5.1/examples/

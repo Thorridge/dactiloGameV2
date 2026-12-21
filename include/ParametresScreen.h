@@ -4,12 +4,16 @@
 #include <SFML/Graphics.hpp>
 #include "GameConfig.h"
 
+// Settings screen: volume and text size.
+// All rectangles are expressed in the logical 1920 x 1080 coordinates (see Outils.h).
 class ParametresScreen
 {
 public:
     ParametresScreen(const sf::Font& font, const sf::Vector2f& tailleVue);
     bool chargerRessources();
 
+    // Handles a click (already converted to logical coordinates).
+    // Returns true when the player clicked on the "Menu" button.
     bool traiterClic(const sf::Vector2f& souris, GameConfig& config);
     void update(const GameConfig& config);
     void draw(sf::RenderWindow& window) const;

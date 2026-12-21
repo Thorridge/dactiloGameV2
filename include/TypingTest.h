@@ -1,0 +1,67 @@
+#ifndef TYPINGTEST_H
+#define TYPINGTEST_H
+
+#include <SFML/Graphics.hpp>
+#include <string>
+#include <vector>
+
+// =============================================================================
+// TypingTest = the typing "engine". It is the same for ALL levels.
+//
+// It takes care of:
+//   - displaying a text to type, with automatic line wrapping
+//   - reading the keys typed by the player (SFML TextEntered event)
+//   - coloring each letter: green = correct, red = wrong
+//   - counting the errors and measuring the time
+//
+// It does NOT draw the background, the boxes or the buttons: that is the job of
+// NiveauScreen (the decor changes from one level to another).
+// =============================================================================
+class TypingTest
+{
+public:
+    explicit TypingTest(const sf::Font& font);
+
+    // Prepares a new text. "zone" = rectangle of the screen where the text is drawn
+    // (lines are wrapped so they do not exceed its width).
+    void definirTexte(const std::string& texteUtf8, const sf::FloatRect& zone, unsigned int taillePolice);
+
+    // To be called for every SFML event: handles the typed keys.
+    void handleEvent(const sf::Event& event);
+
+    void draw(sf::RenderWindow& window) const;
+
+    // Stops the test (typing is ignored from now on). Used when the time runs out.
+    void arreter();
+
+    bool  estTermine() const { return m_termine; }   // last letter reached (errors are counted)
+    bool  estArrete() const { return m_arrete; }     // stopped by arreter()
+    int   getErreurs() const { return m_erreurs; }
+    float getTemps() const;           // seconds (the timer starts at the 1st letter)
+    float getProgression() const;     // from 0.0 (nothing typed) to 1.0 (complete text)
+    float getMotsParMinute() const;   // 1 word = 5 characters (usual convention)
+    float getHauteurTexte() const;    // height in pixels of the wrapped text (to check it fits)
+
+private:
+    void retournerALaLigne(const sf::FloatRect& zone);
+    void creerLettres();
+    void mettreAJourCouleurs();
+
+    const sf::Font& m_font;
+    unsigned int m_taille;
+
+    sf::String m_cible;   // the text to type
+    sf::String m_saisie;  // what the player has typed so far
+
+    sf::Text m_texteAffiche;          // the whole text, in gray
+    std::vector<sf::Text> m_lettres;  // one letter = one sf::Text, repainted green/red once typed
+
+    int m_erreurs;
+    bool m_termine;
+    bool m_arrete;
+    bool m_chronoLance;
+    sf::Clock m_horloge;
+    float m_tempsFinal;
+};
+
+#endif

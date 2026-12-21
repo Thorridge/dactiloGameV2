@@ -1,9 +1,10 @@
 #ifndef GAMECONFIG_H
 #define GAMECONFIG_H
 
+// The screens of the game (the state machine of Game)
 enum Etat
 {
-    INTRO,
+    INTRO,   // intro video, shown at startup
     MENU,
     PARAMETRES,
     SELECTION_NIVEAU,
@@ -25,6 +26,9 @@ enum TailleTexte
     GRANDE = 2
 };
 
+// Settings chosen in the settings screen.
+// "volume" / "tailleTexte" are the values being edited; the "...Applique" ones
+// are the values validated with the "Appliquer" button (the ones the game should use).
 struct GameConfig
 {
     int volume;

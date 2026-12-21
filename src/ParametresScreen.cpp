@@ -1,4 +1,4 @@
-#include "../include/ParametresScreen.h"
+#include "ParametresScreen.h"
 #include <algorithm>
 #include <iostream>
 #include <sstream>
@@ -7,6 +7,7 @@
 ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2f& tailleVue)
     : m_font(font)
     , m_tailleVue(tailleVue)
+    // Clickable zones (logical 1920 x 1080 coordinates)
     , m_boutonMenu(228.f, 102.f, 240.f, 90.f)
     , m_boutonAppliquer(1458.f, 102.f, 240.f, 90.f)
     , m_volumeMoins(470.f, 385.f, 170.f, 110.f)
@@ -23,7 +24,7 @@ ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2f& tai
 
 bool ParametresScreen::chargerRessources()
 {
-    if (!m_bgTexture.loadFromFile("ressources/fond_param.png"))
+    if (!m_bgTexture.loadFromFile("assets/images/fond_param.png"))
     {
         std::cout << "Impossible de charger fond_param.png" << std::endl;
         return false;
@@ -35,11 +36,12 @@ bool ParametresScreen::chargerRessources()
         m_tailleVue.y / m_bgTexture.getSize().y
     );
 
+    // One image per volume level: volume_20.png ... volume_80.png
     for (int i = 0; i < 7; ++i)
     {
         int val = 20 + i * 10;
         std::ostringstream oss;
-        oss << "ressources/volume/volume_" << val << ".png";
+        oss << "assets/images/volume/volume_" << val << ".png";
         std::string chemin = oss.str();
 
         if (!m_volumeTextures[i].loadFromFile(chemin))
@@ -54,6 +56,7 @@ bool ParametresScreen::chargerRessources()
 
 bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& config)
 {
+    // Back to the menu: Game switches screen when we return true
     if (m_boutonMenu.contains(souris))
     {
         return true;
@@ -86,6 +89,7 @@ bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& confi
 
 void ParametresScreen::update(const GameConfig& config)
 {
+    // Text size label, centered in its zone
     if (config.tailleTexte == PETITE)
     {
         m_texteTaille.setString("PETITE");
@@ -109,6 +113,7 @@ void ParametresScreen::update(const GameConfig& config)
         m_zoneTexte.top + m_zoneTexte.height / 2.f
     );
 
+    // Volume image matching the current volume (clamped to the 7 available images)
     int indexVolume = (config.volume - 20) / 10;
     if (indexVolume < 0)
     {
@@ -119,6 +124,7 @@ void ParametresScreen::update(const GameConfig& config)
         indexVolume = 6;
     }
 
+    // Scale the image to fit its zone (keeping the ratio) and center it
     const sf::Texture& tex = m_volumeTextures[indexVolume];
     m_volumeSprite.setTexture(tex);
 
