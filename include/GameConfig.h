@@ -5,7 +5,16 @@ enum Etat
 {
     MENU,
     PARAMETRES,
-    LEVEL
+    SELECTION_NIVEAU,
+    JEU
+};
+
+enum Difficulte
+{
+    FACILE,
+    MOYEN,
+    DIFFICILE,
+    NB_DIFFICULTES
 };
 
 enum TailleTexte

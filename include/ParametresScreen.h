@@ -7,16 +7,16 @@
 class ParametresScreen
 {
 public:
-    ParametresScreen(const sf::Font& font, const sf::Vector2u& windowSize);
+    ParametresScreen(const sf::Font& font, const sf::Vector2f& tailleVue);
     bool chargerRessources();
 
-    bool handleEvent(const sf::Event& event, const sf::RenderWindow& window, GameConfig& config);
+    bool traiterClic(const sf::Vector2f& souris, GameConfig& config);
     void update(const GameConfig& config);
     void draw(sf::RenderWindow& window) const;
 
 private:
     const sf::Font& m_font;
-    sf::Vector2u m_windowSize;
+    sf::Vector2f m_tailleVue;
 
     sf::Texture m_bgTexture;
     sf::Sprite m_bgSprite;
