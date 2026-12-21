@@ -13,20 +13,32 @@ public:
     void run();
 
 private:
+    void adapterVue();
     void processEvents();
+    void traiterClic(const sf::Vector2f& souris);
+    void traiterSelection(const sf::Vector2f& souris);
+    void ouvrirNiveau(int numero);
     void update();
     void render();
 
     sf::RenderWindow m_window;
     Etat m_etatActuel;
+    Difficulte m_difficulte;
+    int m_numeroNiveau;
     GameConfig m_config;
     sf::Font m_font;
 
-    sf::Texture m_menuTexture;
-    sf::Sprite m_menuSprite;
+    struct Fond
+    {
+        sf::Texture texture;
+        sf::Sprite sprite;
 
-    sf::Texture m_levelTexture;
-    sf::Sprite m_levelSprite;
+        bool charger(const char* chemin);
+    };
+
+    Fond m_menu;
+    Fond m_selections[NB_DIFFICULTES];
+    Fond m_jeu;
 
     sf::FloatRect m_boutonJouer;
     sf::FloatRect m_boutonParametres;
