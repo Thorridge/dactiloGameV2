@@ -281,7 +281,7 @@ void Game::traiterSelection(const sf::Vector2f& souris)
 }
 
 // Starts level "numero". To add a level, add a case here (see Niveau1Screen.h).
-// The difficulty (m_difficulte) is not used by the levels yet.
+// The difficulty (m_difficulte) chooses the texts and the constraints (see NiveauScreen.h).
 void Game::ouvrirNiveau(int numero)
 {
     switch (numero)
@@ -295,6 +295,7 @@ void Game::ouvrirNiveau(int numero)
     }
 
     m_numeroNiveau = numero;
+    m_niveauCourant->definirVolume(static_cast<float>(m_config.volumeApplique));
     m_niveauCourant->demarrer(m_difficulte);   // picks a new text
     m_etatActuel = JEU;
 }

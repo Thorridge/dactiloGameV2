@@ -17,16 +17,25 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 
 - Intro video at startup: Space, Enter, Esc or the "Passer" button skip it.
 - Mouse: buttons of the menu, the settings and the level selection.
-- Typing screen: type the text shown. Green letter = correct, Backspace corrects. After a mistake, the player goes back two words and the keyboard is ignored for half a second.
+- Typing screen: type the text shown. Green letter = correct, red letter = mistake, Backspace corrects.
+- Popups and insects: click anywhere on them to make them disappear.
 - Enter: new text (when the text is finished or the time is over).
 - Esc: back one screen (level -> level selection -> menu -> quit).
+
+## Constraints of each difficulty (they add up)
+
+- Facile: a hair stays on the screen.
+- Moyen: + popups and insects that hide the text until they are clicked, + a buzzer at every mistake.
+- Difficile: + a mistake sends the player back two words and the keyboard is ignored for half a second.
+
+The delays, sizes and messages of the popups are at the top of `src/PopupManager.cpp`.
 
 ## Structure
 
 ```
-src/       C++ sources (main, Game, IntroVideo, ParametresScreen, NiveauScreen, TypingTest, TextLoader)
+src/       C++ sources (main, Game, IntroVideo, ParametresScreen, NiveauScreen, PopupManager, TypingTest, TextLoader)
 include/   headers (+ nlohmann/json.hpp and pl_mpeg.h, two third-party single-header libraries)
-assets/    images/ (backgrounds, Retour button, volume images), fonts/, video/ (intro.mpg + intro.ogg), textes.json
+assets/    images/ (backgrounds, Retour button, volume images, popUps/), fonts/, sounds/ (buzzer), video/ (intro.mpg + intro.ogg), textes.json
 SFML-2.5.1/  SFML (include, lib, DLLs)
 ```
 
@@ -39,6 +48,7 @@ SFML-2.5.1/  SFML (include, lib, DLLs)
 - `IntroVideo`: plays the intro (picture from `intro.mpg` decoded by pl_mpeg, sound from `intro.ogg`
   played by `sf::Music`; the picture follows the sound to stay in sync). SFML has no video support.
 - `TypingTest`: the typing engine (colors, errors, timer), shared by all levels.
+- `PopupManager`: the popups and the insects that hide the text.
 - `TextLoader`: reads `assets/textes.json`.
 
 ## Texts (assets/textes.json)
@@ -58,4 +68,4 @@ A new text only needs a new entry in the right `extraits` list.
 - The time limit is 240 s (`tempsLimite()` in `NiveauScreen.h`, can be overridden per level).
 - "Combo actuel" and "Score actuel" are displayed but always 0: the rules are not written yet
   (`definirCombo()` / `definirScore()` in `NiveauScreen.h` are ready for that).
-- The settings (volume, text size) are stored but not used by the levels yet.
+- The volume of the settings is used by the buzzer. The text size is stored but not used by the levels yet.

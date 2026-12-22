@@ -61,6 +61,7 @@
 		<Unit filename="include/NiveauScreen.h" />
 		<Unit filename="include/Outils.h" />
 		<Unit filename="include/ParametresScreen.h" />
+		<Unit filename="include/PopupManager.h" />
 		<Unit filename="include/pl_mpeg.h" />
 		<Unit filename="include/TextLoader.h" />
 		<Unit filename="include/TypingTest.h" />
@@ -68,6 +69,7 @@
 		<Unit filename="src/IntroVideo.cpp" />
 		<Unit filename="src/NiveauScreen.cpp" />
 		<Unit filename="src/ParametresScreen.cpp" />
+		<Unit filename="src/PopupManager.cpp" />
 		<Unit filename="src/TextLoader.cpp" />
 		<Unit filename="src/TypingTest.cpp" />
 		<Unit filename="src/main.cpp" />

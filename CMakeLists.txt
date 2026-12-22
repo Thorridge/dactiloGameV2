@@ -22,6 +22,7 @@ add_executable(dactiloGame
     src/ParametresScreen.cpp
     src/IntroVideo.cpp
     src/NiveauScreen.cpp
+    src/PopupManager.cpp
     src/TypingTest.cpp
     src/TextLoader.cpp
     include/Game.h
@@ -32,6 +33,7 @@ add_executable(dactiloGame
     include/pl_mpeg.h
     include/NiveauScreen.h
     include/Niveau1Screen.h
+    include/PopupManager.h
     include/TypingTest.h
     include/TextLoader.h
 )

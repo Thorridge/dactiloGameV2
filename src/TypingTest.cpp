@@ -18,6 +18,7 @@ TypingTest::TypingTest(const sf::Font& font)
     , m_arrete(false)
     , m_chronoLance(false)
     , m_tempsFinal(0.f)
+    , m_reculActif(false)
     , m_enPause(false)
 {
 }
@@ -147,14 +148,18 @@ void TypingTest::handleEvent(const sf::Event& event)
             m_chronoLance = true;
         }
 
-        // Wrong letter: it is counted, not written, and the player goes back
         if (m_cible[m_saisie.getSize()] != c)
         {
             ++m_erreurs;
-            reculerDeMots(MOTS_RECUL);
-            m_enPause = true;
-            m_horlogePause.restart();
-            return;
+
+            // The wrong letter is not written and the player goes back
+            if (m_reculActif)
+            {
+                reculerDeMots(MOTS_RECUL);
+                m_enPause = true;
+                m_horlogePause.restart();
+                return;
+            }
         }
 
         m_saisie += sf::String(c);

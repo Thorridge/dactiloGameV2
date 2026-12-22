@@ -1,10 +1,12 @@
 #ifndef NIVEAUSCREEN_H
 #define NIVEAUSCREEN_H
 
+#include <SFML/Audio.hpp>
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
 #include "GameConfig.h"
+#include "PopupManager.h"
 #include "TypingTest.h"
 
 // =============================================================================
@@ -20,6 +22,10 @@
 //   - the "Combo actuel" and "Score actuel" boxes: PLACEHOLDERS for now. They show
 //     m_combo / m_score, which nobody changes yet (see definirCombo / definirScore).
 //   - in the lower frame: the errors and a progress bar, then the result at the end
+//   - the constraints of the difficulty, which add up (see demarrer()):
+//       FACILE    : a hair on the screen, all the time
+//       MOYEN     : + popups and insects (PopupManager) + a buzzer at every mistake
+//       DIFFICILE : + a mistake sends the player two words back
 //
 // All of this is already done here. To create a new level we rewrite nothing: we copy
 // Niveau1Screen.h (see that file) and add texts in the JSON. The particularities of a
@@ -44,7 +50,10 @@ public:
     // To be called every time the player ENTERS the level: picks a new text.
     void demarrer(Difficulte difficulte);
 
-    // To be called every frame: watches the countdown.
+    // Volume of the buzzer, from 0 to 100 (the one chosen in the settings).
+    void definirVolume(float volume) { m_buzzer.setVolume(volume); }
+
+    // To be called every frame: watches the countdown and moves the popups.
     void update();
 
     // Returns true if the player clicked on "Retour".
@@ -98,6 +107,11 @@ private:
     sf::Texture m_retourTexture;
     sf::Sprite m_retourSprite;
 
+    sf::Texture m_cheveuTexture;
+    sf::Sprite m_cheveuSprite;
+    sf::SoundBuffer m_buzzerSon;   // must be declared before the sf::Sound that uses it
+    sf::Sound m_buzzer;
+
     sf::FloatRect m_boutonRetour;
     sf::FloatRect m_zoneTexte;
     sf::FloatRect m_champTemps;
@@ -112,6 +126,7 @@ private:
     int m_combo;   // placeholder, always 0 for now
 
     TypingTest m_typing;
+    PopupManager m_popups;
 };
 
 #endif

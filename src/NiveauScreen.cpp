@@ -20,6 +20,12 @@ namespace
     const float ERREURS_X = 250.f, ERREURS_Y = 740.f;                                    // "Erreurs : N"
     const float MESSAGE_CENTRE_X = 836.f;                                                // center of the frame (result message)
 
+    // Hair, in logical coordinates: it crosses the whole text
+    const float CHEVEU_X = 290.f, CHEVEU_Y = 350.f, CHEVEU_L = 1340.f;
+
+    // The popups are a bit rarer in DIFFICILE, because going back two words is added to them
+    const float DELAI_POPUPS_DIFFICILE = 1.3f;
+
     const sf::Color COULEUR_BRUN(95, 50, 20);
 
     const float TAILLE_TEXTE_MAX = 38.f;   // font size (image pixels) tried first for the text
@@ -40,6 +46,7 @@ NiveauScreen::NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u&
     , m_score(0)
     , m_combo(0)
     , m_typing(font)
+    , m_popups(font, m_fontGras)
 {
 }
 
@@ -80,6 +87,31 @@ bool NiveauScreen::chargerRessources()
         return false;
     }
 
+    // Constraints. The game stays playable if one of these files is missing.
+    if (m_cheveuTexture.loadFromFile("assets/images/popUps/popUp_cheuveux.png"))
+    {
+        m_cheveuTexture.setSmooth(true);
+        const float echelle = CHEVEU_L / m_cheveuTexture.getSize().x;
+        m_cheveuSprite.setTexture(m_cheveuTexture, true);
+        m_cheveuSprite.setScale(echelle, echelle);
+        m_cheveuSprite.setPosition(CHEVEU_X, CHEVEU_Y);
+    }
+    else
+    {
+        std::cout << "Impossible de charger popUp_cheuveux.png" << std::endl;
+    }
+
+    if (m_buzzerSon.loadFromFile("assets/sounds/buzzer.wav"))
+    {
+        m_buzzer.setBuffer(m_buzzerSon);
+    }
+    else
+    {
+        std::cout << "Impossible de charger buzzer.wav" << std::endl;
+    }
+
+    m_popups.chargerRessources();
+
     // Texts of each difficulty (assets/textes.json)
     return chargerTextes("assets/textes.json", "facile", m_textes[FACILE])
         && chargerTextes("assets/textes.json", "moyen", m_textes[MOYEN])
@@ -119,6 +151,10 @@ void NiveauScreen::demarrer(Difficulte difficulte)
     m_score = 0;
     m_combo = 0;
 
+    // Constraints of the difficulty (the hair is always there, see draw())
+    m_typing.definirRecul(m_difficulte == DIFFICILE);
+    m_popups.demarrer(m_difficulte != FACILE, m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
+
     onDemarrage();
 }
 
@@ -129,6 +165,15 @@ void NiveauScreen::update()
     {
         m_typing.arreter();
     }
+
+    if (m_typing.estTermine() || m_typing.estArrete())
+    {
+        m_popups.vider();   // the result must be readable
+    }
+    else
+    {
+        m_popups.update(m_typing.getTemps());
+    }
 }
 
 bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& window)
@@ -138,6 +183,11 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
     {
         // mapPixelToCoords takes the view (letterboxing) into account
         sf::Vector2f souris = window.mapPixelToCoords(sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
+        // The popups are drawn on top of everything, so they receive the click first
+        if (m_popups.traiterClic(souris))
+        {
+            return false;
+        }
         if (m_boutonRetour.contains(souris))
         {
             return true;
@@ -154,7 +204,12 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
 
     // Everything else (the typed letters) is handled by the typing engine
     bool etaitTermine = m_typing.estTermine();
+    const int erreursAvant = m_typing.getErreurs();
     m_typing.handleEvent(event);
+    if (m_difficulte != FACILE && m_typing.getErreurs() > erreursAvant)
+    {
+        m_buzzer.play();   // restarts from the beginning if it was already playing
+    }
     if (!etaitTermine && m_typing.estTermine())
     {
         onTermine();
@@ -173,6 +228,10 @@ void NiveauScreen::draw(sf::RenderWindow& window) const
     dessinerBarreEtat(window);
 
     dessinerSpecifique(window);
+
+    // Constraints, on top of everything
+    window.draw(m_cheveuSprite);
+    m_popups.draw(window);
 }
 
 unsigned int NiveauScreen::taille(float tailleSurImage) const

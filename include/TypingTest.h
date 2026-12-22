@@ -26,6 +26,10 @@ public:
     // (lines are wrapped so they do not exceed its width).
     void definirTexte(const std::string& texteUtf8, const sf::FloatRect& zone, unsigned int taillePolice);
 
+    // true = a mistake sends the player two words back and blocks the keyboard for a moment.
+    // false (default) = the wrong letter is written in red and Backspace corrects it.
+    void definirRecul(bool actif) { m_reculActif = actif; }
+
     // To be called for every SFML event: handles the typed keys.
     void handleEvent(const sf::Event& event);
 
@@ -46,7 +50,7 @@ private:
     void retournerALaLigne(const sf::FloatRect& zone);
     void creerLettres();
     void mettreAJourCouleurs();
-    void reculerDeMots(int nombre);  //Called after a mistake
+    void reculerDeMots(int nombre);  //Called after a mistake, only if m_reculActif
 
     const sf::Font& m_font;
     unsigned int m_taille;
@@ -63,6 +67,7 @@ private:
     bool m_chronoLance;
     sf::Clock m_horloge;
     float m_tempsFinal;
+    bool m_reculActif;         // see definirRecul()
     bool m_enPause;            // true just after a mistake: the keyboard is ignored
     sf::Clock m_horlogePause;
 };
