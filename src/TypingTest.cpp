@@ -6,6 +6,8 @@ namespace
     const sf::Color COULEUR_BONNE(30, 130, 50);      // correct letter
     const sf::Color COULEUR_FAUSSE(200, 40, 40);     // wrong letter
     const sf::Color COULEUR_CURSEUR(110, 60, 30);
+    const int MOTS_RECUL = 2;         // number of words lost after a mistake
+    const float DUREE_PAUSE = 0.5f;   // seconds during which the keyboard is ignored after a mistake
 }
 
 TypingTest::TypingTest(const sf::Font& font)
@@ -16,6 +18,7 @@ TypingTest::TypingTest(const sf::Font& font)
     , m_arrete(false)
     , m_chronoLance(false)
     , m_tempsFinal(0.f)
+    , m_enPause(false)
 {
 }
 
@@ -30,6 +33,7 @@ void TypingTest::definirTexte(const std::string& texteUtf8, const sf::FloatRect&
     m_arrete = false;
     m_chronoLance = false;
     m_tempsFinal = 0.f;
+    m_enPause = false;
 
     m_texteAffiche.setFont(m_font);
     m_texteAffiche.setCharacterSize(m_taille);
@@ -115,6 +119,16 @@ void TypingTest::handleEvent(const sf::Event& event)
         return;
     }
 
+    // Just after a mistake: ignore the keys the player was already pressing
+    if (m_enPause)
+    {
+        if (m_horlogePause.getElapsedTime().asSeconds() < DUREE_PAUSE)
+        {
+            return;
+        }
+        m_enPause = false;
+    }
+
     sf::Uint32 c = event.text.unicode;
 
     if (c == 8) // Backspace
@@ -133,9 +147,14 @@ void TypingTest::handleEvent(const sf::Event& event)
             m_chronoLance = true;
         }
 
+        // Wrong letter: it is counted, not written, and the player goes back
         if (m_cible[m_saisie.getSize()] != c)
         {
             ++m_erreurs;
+            reculerDeMots(MOTS_RECUL);
+            m_enPause = true;
+            m_horlogePause.restart();
+            return;
         }
 
         m_saisie += sf::String(c);
@@ -150,6 +169,30 @@ void TypingTest::handleEvent(const sf::Event& event)
     }
 
     mettreAJourCouleurs();
+}
+
+// Goes back to the start of the word located "nombre" words before the current one
+// (or to the start of the text if there are not enough words).
+void TypingTest::reculerDeMots(int nombre)
+{
+    std::size_t position = m_saisie.getSize();
+
+    // Start of the current word
+    while (position > 0 && m_cible[position - 1] != ' ')
+    {
+        --position;
+    }
+
+    for (int i = 0; i < nombre && position > 0; ++i)
+    {
+        --position;   // the space before the word
+        while (position > 0 && m_cible[position - 1] != ' ')
+        {
+            --position;
+        }
+    }
+
+    m_saisie = m_saisie.substring(0, position);
 }
 
 void TypingTest::arreter()

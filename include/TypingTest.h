@@ -46,6 +46,7 @@ private:
     void retournerALaLigne(const sf::FloatRect& zone);
     void creerLettres();
     void mettreAJourCouleurs();
+    void reculerDeMots(int nombre);  //Called after a mistake
 
     const sf::Font& m_font;
     unsigned int m_taille;
@@ -62,6 +63,8 @@ private:
     bool m_chronoLance;
     sf::Clock m_horloge;
     float m_tempsFinal;
+    bool m_enPause;            // true just after a mistake: the keyboard is ignored
+    sf::Clock m_horlogePause;
 };
 
 #endif

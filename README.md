@@ -17,7 +17,7 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 
 - Intro video at startup: Space, Enter, Esc or the "Passer" button skip it.
 - Mouse: buttons of the menu, the settings and the level selection.
-- Typing screen: type the text shown. Green letter = correct, red = wrong, Backspace corrects.
+- - Typing screen: type the text shown. Green letter = correct, Backspace corrects. After a mistake, the player goes back two words and the keyboard is ignored for half a second.
 - Enter: new text (when the text is finished or the time is over).
 - Esc: back one screen (level -> level selection -> menu -> quit).
 
