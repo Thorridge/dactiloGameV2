@@ -21,6 +21,8 @@ private:
     void traiterClic(const sf::Vector2f& souris);       // click in logical coordinates
     void traiterSelection(const sf::Vector2f& souris);  // clicks on the level selection screen
     void ouvrirNiveau(int numero);
+    void chargerReglement();
+    void dessinerReglement();
     void terminerIntro();                               // stops the intro and goes to the menu
     void update();
     void render();
@@ -42,6 +44,7 @@ private:
     };
 
     Fond m_menu;
+    Fond m_reglement;
     Fond m_selections[NB_DIFFICULTES];   // one level selection background per difficulty
 
     sf::FloatRect m_boutonJouer;

@@ -8,6 +8,7 @@ enum Etat
     MENU,
     PARAMETRES,
     SELECTION_NIVEAU,
+    REGLEMENT,
     JEU
 };
 

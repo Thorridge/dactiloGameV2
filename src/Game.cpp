@@ -1,12 +1,18 @@
 #include "Game.h"
 #include "Outils.h"
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
+#include <fstream>
 
 namespace
 {
+    const sf::FloatRect BOUTON_REGLES(1483.f, 106.f, 228.f, 89.f);
+    // Coordinates in the original 1448 x 1086 artwork.
+    const sf::FloatRect RETOUR_REGLEMENT(540.f, 882.f, 366.f, 122.f);
+
     // Clickable zones of the level selection screen (logical 1920 x 1080 coordinates,
     // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty...
     const sf::FloatRect FLECHE_GAUCHE(247.f, 556.f, 98.f, 151.f);
@@ -101,6 +107,8 @@ bool Game::init()
         return false;
     }
 
+    chargerReglement();
+
     if (!m_font.loadFromFile("assets/fonts/arial.ttf"))
     {
         std::cout << "Impossible de charger la police" << std::endl;
@@ -194,8 +202,8 @@ void Game::processEvents()
                 return;
             }
 
-            // Escape goes back one screen: level -> level selection -> menu
-            m_etatActuel = (m_etatActuel == JEU) ? SELECTION_NIVEAU : MENU;
+            const bool retourSelection = m_etatActuel == JEU || m_etatActuel == REGLEMENT;
+            m_etatActuel = retourSelection ? SELECTION_NIVEAU : MENU;
         }
         else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
         {
@@ -244,6 +252,14 @@ void Game::traiterClic(const sf::Vector2f& souris)
     {
         traiterSelection(souris);
     }
+    else if (m_etatActuel == REGLEMENT)
+    {
+        const sf::Vector2f point = m_reglement.sprite.getInverseTransform().transformPoint(souris);
+        if (RETOUR_REGLEMENT.contains(point))
+        {
+            m_etatActuel = SELECTION_NIVEAU;
+        }
+    }
     else if (m_etatActuel == PARAMETRES && m_parametresScreen.traiterClic(souris, m_config))
     {
         m_etatActuel = MENU;
@@ -255,6 +271,12 @@ void Game::traiterSelection(const sf::Vector2f& souris)
     if (m_boutonRetour.contains(souris))
     {
         m_etatActuel = MENU;
+        return;
+    }
+
+    if (BOUTON_REGLES.contains(souris))
+    {
+        m_etatActuel = REGLEMENT;
         return;
     }
 
@@ -326,6 +348,82 @@ void Game::update()
     }
 }
 
+void Game::chargerReglement()
+{
+    const char* chemin = "assets/images/fond_reglement.png";
+    if (std::ifstream(chemin).good() && m_reglement.texture.loadFromFile(chemin))
+    {
+        m_reglement.texture.setSmooth(true);
+        m_reglement.sprite.setTexture(m_reglement.texture);
+    }
+
+    // Centre le parchemin et conserve le meme repere pour le bouton Retour.
+    const float echelle = std::min(TAILLE_VUE.x / 1448.f, TAILLE_VUE.y / 1086.f);
+    m_reglement.sprite.setScale(echelle, echelle);
+    m_reglement.sprite.setPosition((TAILLE_VUE.x - 1448.f * echelle) / 2.f,
+                                    (TAILLE_VUE.y - 1086.f * echelle) / 2.f);
+}
+
+void Game::dessinerReglement()
+{
+    sf::RectangleShape voile(TAILLE_VUE);
+    voile.setFillColor(sf::Color(0, 0, 0, 185));
+    m_window.draw(voile);
+
+    if (m_reglement.sprite.getTexture())
+    {
+        m_window.draw(m_reglement.sprite);
+        return;
+    }
+
+    // Version lisible si le fichier PNG est absent.
+    const sf::RenderStates repere(m_reglement.sprite.getTransform());
+    const sf::Color brun(69, 32, 13);
+    const sf::Color orClair(255, 190, 80);
+    auto cadre = [&](sf::FloatRect zone, sf::Color fond, float bord)
+    {
+        sf::RectangleShape rect({zone.width, zone.height});
+        rect.setPosition(zone.left, zone.top);
+        rect.setFillColor(fond);
+        rect.setOutlineColor(brun);
+        rect.setOutlineThickness(bord);
+        m_window.draw(rect, repere);
+    };
+    auto texte = [&](const wchar_t* contenu, float x, float y, unsigned int taille, bool titre)
+    {
+        sf::Text ligne(contenu, m_font, taille);
+        ligne.setFillColor(brun);
+        if (titre)
+        {
+            ligne.setStyle(sf::Text::Bold);
+            const auto limites = ligne.getLocalBounds();
+            ligne.setOrigin(limites.left + limites.width / 2.f, limites.top + limites.height / 2.f);
+        }
+        ligne.setPosition(x, y);
+        m_window.draw(ligne, repere);
+    };
+
+    cadre({64, 55, 1320, 976}, orClair, 8);
+    cadre({85, 76, 1278, 934}, sf::Color(255, 226, 179), 3);
+    cadre({425, 93, 598, 108}, orClair, 4);
+    texte(L"Règlement", 724, 147, 63, true);
+    texte(L"Le but du jeu est simple : recopier un maximum de mots avant la fin\n"
+          L"du temps imparti. Plus tu enchaînes les mots sans faire d'erreur, plus\n"
+          L"ton combo augmente et plus tu gagnes de points. Pour débloquer le\n"
+          L"niveau suivant, tu devras atteindre le score demandé.", 141, 229, 34, false);
+    texte(L"Mécanismes des difficultés", 724, 451, 44, true);
+    texte(L"Facile : les textes sont en anglais et des cheveux gênent ta lecture\n"
+          L"à l'écran.", 141, 500, 33, false);
+    texte(L"Moyen : les textes sont en français. Des fenêtres pop-up apparaissent\n"
+          L"et un buzzer retentit en cas d'erreur.", 141, 602, 33, false);
+    texte(L"Difficile : les textes sont en latin. Toutes les contraintes précédentes\n"
+          L"se cumulent et chaque erreur te fait reculer de deux mots.", 141, 704, 33, false);
+    texte(L"À toi de rester rapide, précis et concentré pour obtenir le meilleur score possible !",
+          141, 819, 29, false);
+    cadre(RETOUR_REGLEMENT, orClair, 5);
+    texte(L"Retour", 723, 943, 56, true);
+}
+
 void Game::render()
 {
     m_window.clear(sf::Color::Black);   // the black bars around the view stay black
@@ -338,9 +436,13 @@ void Game::render()
     {
         m_window.draw(m_menu.sprite);
     }
-    else if (m_etatActuel == SELECTION_NIVEAU)
+    else if (m_etatActuel == SELECTION_NIVEAU || m_etatActuel == REGLEMENT)
     {
         m_window.draw(m_selections[m_difficulte].sprite);
+        if (m_etatActuel == REGLEMENT)
+        {
+            dessinerReglement();
+        }
     }
     else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
     {
