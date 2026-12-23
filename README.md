@@ -19,15 +19,15 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 - Mouse: buttons of the menu, the settings and the level selection.
 - Typing screen: type the text shown. Green letter = correct, red letter = mistake, Backspace corrects.
 - Popups and insects: click anywhere on them to make them disappear.
-- Enter: new text (when the text is finished or the time is over).
+- Start typing to dismiss the rules and start the clock. Use the result button to return to level selection.
 - Esc: back one screen (level -> level selection -> menu -> quit).
-- Final boss: click on the door of the menu. Type the whole code without mistakes in 100 seconds, 3 attempts. Enter = next line, Esc = leave (costs an attempt).
+- Final boss: after all 15 victories, click on the door of the menu. Type the whole code without mistakes in 100 seconds, 3 attempts. Enter = next line, Esc = leave (costs an attempt).
 
-## Constraints of each difficulty (they add up)
+## Constraints of each difficulty
 
 - Facile: a hair stays on the screen.
-- Moyen: + popups and insects that hide the text until they are clicked, + a buzzer at every mistake.
-- Difficile: + a mistake sends the player back two words and the keyboard is ignored for half a second.
+- Moyen: popups and insects that hide the text until they are clicked. A buzzer sounds on each mistake.
+- Difficile: both previous sets of distractions. A mistake sends the player back two words and the keyboard is ignored for half a second.
 
 The delays, sizes and messages of the popups are at the top of `src/PopupManager.cpp`.
 
@@ -36,7 +36,7 @@ The delays, sizes and messages of the popups are at the top of `src/PopupManager
 ```
 src/       C++ sources (main, Game, IntroVideo, ParametresScreen, NiveauScreen, PopupManager, TypingTest, TextLoader)
 include/   headers (+ nlohmann/json.hpp and pl_mpeg.h, two third-party single-header libraries)
-assets/    images/ (backgrounds, Retour button, volume images, popUps/), fonts/, sounds/ (buzzer), video/ (intro.mpg + intro.ogg), textes.json
+assets/    images/ (backgrounds, Retour button, volume images, popUps/), fonts/, sounds/, video/ (intro.mpg + intro.ogg), textes.json
 SFML-2.5.1/  SFML (include, lib, DLLs)
 ```
 
@@ -63,10 +63,13 @@ SFML-2.5.1/  SFML (include, lib, DLLs)
 Each difficulty has its own list; a text is picked at random in the list of the chosen difficulty.
 A new text only needs a new entry in the right `extraits` list.
 
-## Current state
+## Progression
 
-- Only level 1 is playable (the other boxes of the selection screen do nothing yet).
-- The time limit is 240 s (`tempsLimite()` in `NiveauScreen.h`, can be overridden per level).
-- "Combo actuel" and "Score actuel" are displayed but always 0: the rules are not written yet
-  (`definirCombo()` / `definirScore()` in `NiveauScreen.h` are ready for that).
-- The volume of the settings is used by the buzzer. The text size is stored but not used by the levels yet.
+Each difficulty starts at level 1. Complete levels in order, with 90, 80, 70, 60 and 50 seconds respectively.
+Earn 400 points before the timer expires or the passage runs out. The last word counts.
+A correct word earns 5 points times the current multiplier. It starts at x1, rises by 0.5
+up to x3 and resets to x1 on a typo. Replaying a word after a forced rewind earns no extra points.
+
+Progress and boss attempts last only for the current session. Returning to the menu keeps them.
+Restarting the game resets all three tracks and restores all three boss attempts.
+Losing the third boss attempt resets all three difficulty tracks.

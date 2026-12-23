@@ -2,6 +2,7 @@
 #define OUTILS_H
 
 #include <SFML/Graphics.hpp>
+#include <cmath>
 
 // The game works in a FIXED logical resolution of 1920 x 1080. Game::adapterVue()
 // stretches/letterboxes this logical screen onto the real window, so every button
@@ -22,6 +23,31 @@ inline sf::FloatRect rectSurEcran(float x, float y, float largeur, float hauteur
     float echelleX = static_cast<float>(fenetre.x) / TAILLE_IMAGE_FOND.x;
     float echelleY = static_cast<float>(fenetre.y) / TAILLE_IMAGE_FOND.y;
     return sf::FloatRect(x * echelleX, y * echelleY, largeur * echelleX, hauteur * echelleY);
+}
+
+// SFML has no rounded rectangle: we build it point by point (8 points per corner).
+inline sf::ConvexShape formeRectArrondi(const sf::FloatRect& zone, float rayon)
+{
+    const int pointsParCoin = 8;
+    const float pi = 3.14159265f;
+    const sf::Vector2f centres[4] = {
+        {zone.left + zone.width - rayon, zone.top + rayon},
+        {zone.left + zone.width - rayon, zone.top + zone.height - rayon},
+        {zone.left + rayon, zone.top + zone.height - rayon},
+        {zone.left + rayon, zone.top + rayon}
+    };
+
+    sf::ConvexShape forme(4 * pointsParCoin);
+    for (int coin = 0; coin < 4; ++coin)
+    {
+        for (int i = 0; i < pointsParCoin; ++i)
+        {
+            const float angle = (coin - 1 + i / float(pointsParCoin - 1)) * pi / 2.f;
+            forme.setPoint(coin * pointsParCoin + i,
+                centres[coin] + sf::Vector2f(rayon * std::cos(angle), rayon * std::sin(angle)));
+        }
+    }
+    return forme;
 }
 
 #endif

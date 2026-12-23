@@ -11,13 +11,15 @@ namespace
 {
     // Door on the right of the menu (logical coordinates): entrance of the final boss
     const sf::FloatRect BOSS_DOOR(1450.f, 170.f, 235.f, 520.f);
+    const sf::FloatRect LIVRE_JAUNE(1866.f, 630.f, 54.f, 136.f);
 
     const sf::FloatRect BOUTON_REGLES(1483.f, 106.f, 228.f, 89.f);
     // Coordinates in the original 1448 x 1086 artwork.
     const sf::FloatRect RETOUR_REGLEMENT(540.f, 882.f, 366.f, 122.f);
 
     // Clickable zones of the level selection screen (logical 1920 x 1080 coordinates,
-    // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty...
+    // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty, then the
+    // five level boxes (box number i opens level i + 1).
     const sf::FloatRect FLECHE_GAUCHE(247.f, 556.f, 98.f, 151.f);
     const sf::FloatRect FLECHE_DROITE(1594.f, 556.f, 97.f, 151.f);
     // ...and the five level boxes (box number i opens level i + 1)
@@ -42,6 +44,10 @@ Game::Game()
     , m_boutonRetour(228.f, 108.f, 240.f, 90.f)
     , m_parametresScreen(m_font, TAILLE_VUE)
     , m_niveau1(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau2(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau3(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau4(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau5(m_font, sf::Vector2u(TAILLE_VUE))
     , m_niveauCourant(nullptr)
     , m_boss(m_font, sf::Vector2u(TAILLE_VUE))
 {
@@ -120,8 +126,10 @@ bool Game::init()
     }
 
     // Each screen loads its own images
-    if (!m_parametresScreen.chargerRessources() || !m_niveau1.chargerRessources()
-        || !m_boss.loadResources())
+    if (!m_parametresScreen.chargerRessources() ||
+        !m_niveau1.chargerRessources() || !m_niveau2.chargerRessources() ||
+        !m_niveau3.chargerRessources() || !m_niveau4.chargerRessources() ||
+        !m_niveau5.chargerRessources() || !m_boss.loadResources())
     {
         return false;
     }
@@ -234,10 +242,17 @@ void Game::processEvents()
 
         // While playing, the level receives the events (typed letters, click on Retour).
         // It returns true when the player clicked on "Retour".
-        if (etatAvant == JEU && m_etatActuel == JEU && m_niveauCourant != nullptr
-            && m_niveauCourant->handleEvent(event, m_window))
+        if (etatAvant == JEU && m_etatActuel == JEU && m_niveauCourant)
         {
-            m_etatActuel = SELECTION_NIVEAU;
+            const bool retour = m_niveauCourant->handleEvent(event, m_window);
+            if (m_niveauCourant->reussi() && m_numeroNiveau > m_reussis[m_difficulte])
+            {
+                m_reussis[m_difficulte] = m_numeroNiveau;
+            }
+            if (retour)
+            {
+                m_etatActuel = SELECTION_NIVEAU;
+            }
         }
     }
 }
@@ -246,6 +261,16 @@ void Game::traiterClic(const sf::Vector2f& souris)
 {
     if (m_etatActuel == MENU)
     {
+        if (LIVRE_JAUNE.contains(souris))
+        {
+            if (++m_clicsLivre == 3)
+            {
+                m_modeDemo = true;
+                m_clicsLivre = 0;
+            }
+            return;
+        }
+        m_clicsLivre = 0;
         if (m_boutonJouer.contains(souris))
         {
             m_difficulte = MOYEN;
@@ -260,7 +285,7 @@ void Game::traiterClic(const sf::Vector2f& souris)
         {
             m_window.close();
         }
-        else if (BOSS_DOOR.contains(souris) && areAllLevelsCompleted())
+        else if (BOSS_DOOR.contains(souris) && bossAccessible())
         {
             openBoss();
         }
@@ -323,10 +348,26 @@ void Game::traiterSelection(const sf::Vector2f& souris)
 // The difficulty (m_difficulte) chooses the texts and the constraints (see NiveauScreen.h).
 void Game::ouvrirNiveau(int numero)
 {
+    if (!m_modeDemo && numero > m_reussis[m_difficulte] + 1)
+    {
+        return;
+    }
     switch (numero)
     {
     case 1:
         m_niveauCourant = &m_niveau1;
+        break;
+    case 2:
+        m_niveauCourant = &m_niveau2;
+        break;
+    case 3:
+        m_niveauCourant = &m_niveau3;
+        break;
+    case 4:
+        m_niveauCourant = &m_niveau4;
+        break;
+    case 5:
+        m_niveauCourant = &m_niveau5;
         break;
     default:
         std::cout << "Le niveau " << numero << " n'est pas encore disponible" << std::endl;
@@ -334,18 +375,16 @@ void Game::ouvrirNiveau(int numero)
     }
 
     m_numeroNiveau = numero;
-    m_niveauCourant->definirVolume(static_cast<float>(m_config.volumeApplique));
     m_niveauCourant->demarrer(m_difficulte);   // picks a new text
     m_etatActuel = JEU;
 }
 
-// TODO: return true only when every level is completed (needs the unlocking system).
 bool Game::areAllLevelsCompleted() const
 {
-    return true;
+    return std::all_of(m_reussis.begin(), m_reussis.end(),
+        [](int n) { return n == static_cast<int>(CASES_NIVEAUX.size()); });
 }
 
-// TODO: play the animation of the door first, then start the fight.
 void Game::openBoss()
 {
     m_boss.start();
@@ -356,10 +395,55 @@ void Game::leaveBoss()
 {
     if (m_boss.isGameOver())
     {
-        // TODO: lock all the levels again (needs the unlocking system)
-        std::cout << "Boss perdu : tous les niveaux sont a recommencer" << std::endl;
+        m_reussis.fill(0);
     }
     m_etatActuel = MENU;
+}
+
+void Game::dessinerProgression()
+{
+    const sf::Color brun(69, 34, 18);
+    auto badge = [&](float x, float y, float largeur, sf::String texte, sf::Color couleur)
+    {
+        auto fond = formeRectArrondi({x - largeur / 2.f, y - 22.f, largeur, 44.f}, 15.f);
+        fond.setFillColor(couleur);
+        fond.setOutlineColor(brun);
+        fond.setOutlineThickness(3.f);
+        m_window.draw(fond);
+        sf::Text label(texte, m_font, 24);
+        label.setStyle(sf::Text::Bold);
+        label.setFillColor(brun);
+        const auto r = label.getLocalBounds();
+        label.setOrigin(r.left + r.width / 2.f, r.top + r.height / 2.f);
+        label.setPosition(x, y);
+        m_window.draw(label);
+    };
+
+    const sf::Color vert(181, 224, 139), orClair(255, 202, 106), sable(245, 220, 189);
+    if (m_etatActuel == MENU)
+    {
+        const int total = m_reussis[FACILE] + m_reussis[MOYEN] + m_reussis[DIFFICILE];
+        if (bossAccessible())
+            badge(1568, 632, 224, L"Boss final", vert);
+        else
+            badge(1568, 632, 224, sf::String("Boss : ") + std::to_string(total) + " / 15", sable);
+        return;
+    }
+    const int faits = m_reussis[m_difficulte];
+    for (std::size_t i = 0; i < CASES_NIVEAUX.size(); ++i)
+    {
+        const auto& zone = CASES_NIVEAUX[i];
+        const float x = zone.left + zone.width / 2.f;
+        const float y = zone.top + zone.height - 25.f;
+        if (m_modeDemo)
+            badge(x, y, 168, L"Jouer", orClair);
+        else if (static_cast<int>(i) < faits)
+            badge(x, y, 168, L"Réussi", vert);
+        else if (static_cast<int>(i) == faits)
+            badge(x, y, 168, L"Jouer", orClair);
+        else
+            badge(x, y, 168, L"Verrouillé", sable);
+    }
 }
 
 void Game::terminerIntro()
@@ -388,7 +472,7 @@ void Game::update()
     }
     else if (m_etatActuel == BOSS)
     {
-        m_boss.update();   // countdown
+        m_boss.update();
     }
 }
 
@@ -479,6 +563,7 @@ void Game::render()
     else if (m_etatActuel == MENU)
     {
         m_window.draw(m_menu.sprite);
+        dessinerProgression();
     }
     else if (m_etatActuel == SELECTION_NIVEAU || m_etatActuel == REGLEMENT)
     {
@@ -486,6 +571,10 @@ void Game::render()
         if (m_etatActuel == REGLEMENT)
         {
             dessinerReglement();
+        }
+        else
+        {
+            dessinerProgression();
         }
     }
     else if (m_etatActuel == JEU && m_niveauCourant != nullptr)

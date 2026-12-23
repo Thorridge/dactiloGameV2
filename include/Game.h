@@ -2,10 +2,15 @@
 #define GAME_H
 
 #include <SFML/Graphics.hpp>
+#include <array>
 #include "BossScreen.h"
 #include "GameConfig.h"
 #include "IntroVideo.h"
 #include "Niveau1Screen.h"
+#include "Niveau2Screen.h"
+#include "Niveau3Screen.h"
+#include "Niveau4Screen.h"
+#include "Niveau5Screen.h"
 #include "ParametresScreen.h"
 
 // The game: owns the window and switches between the screens (see enum Etat).
@@ -23,6 +28,11 @@ private:
     void traiterSelection(const sf::Vector2f& souris);  // clicks on the level selection screen
     void ouvrirNiveau(int numero);
     bool areAllLevelsCompleted() const;                 // opens the door of the final boss
+    std::array<int, NB_DIFFICULTES> m_reussis{};
+    int m_clicsLivre = 0;
+    bool m_modeDemo = false;
+    bool bossAccessible() const { return m_modeDemo || areAllLevelsCompleted(); }
+    void dessinerProgression();
     void openBoss();
     void leaveBoss();
     void chargerReglement();
@@ -59,8 +69,12 @@ private:
     IntroVideo m_intro;
     ParametresScreen m_parametresScreen;
 
-    // Levels. Only level 1 exists for now (see Niveau1Screen.h to add the others).
+    // The five levels (see Niveau1Screen.h to add one more)
     Niveau1Screen m_niveau1;
+    Niveau2Screen m_niveau2;
+    Niveau3Screen m_niveau3;
+    Niveau4Screen m_niveau4;
+    Niveau5Screen m_niveau5;
     NiveauScreen* m_niveauCourant;   // level being played (nullptr outside the JEU state)
     BossScreen m_boss;
 };

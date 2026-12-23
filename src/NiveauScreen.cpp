@@ -11,7 +11,7 @@ namespace
     // All the positions below were measured on the background image (1672 x 941).
     // They are converted automatically to the logical screen (see rectSurEcran).
     const int OBJECTIF = 400;
-    const int POINTS_MOT = 3;
+    const int POINTS_MOT = 5;
     const float COMBO_MAX = 3.f;
 
     std::string afficherNombre(float valeur)
@@ -156,13 +156,13 @@ void NiveauScreen::demarrer(Difficulte difficulte)
     }
 
     m_score = 0.f;
-    m_combo = defiMoyen() ? 1.f : 0.f;
-    m_phase = defiMoyen() ? Phase::Attente : Phase::EnCours;
-    m_buzzer.stop();
+    m_combo = 1.f;
+    m_phase = Phase::Attente;
 
-    // Constraints of the difficulty (the hair is always there, see draw())
+
     m_typing.definirRecul(m_difficulte == DIFFICILE);
-    m_popups.demarrer(!defiMoyen() && m_difficulte != FACILE, m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
+    m_popups.vider();
+    m_buzzer.stop();
 
     onDemarrage();
 }
@@ -181,117 +181,70 @@ void NiveauScreen::terminerDefi(Phase resultat)
 
 void NiveauScreen::update()
 {
-    if (defiMoyen())
+    if (m_phase != Phase::EnCours)
     {
-        if (m_phase != Phase::EnCours)
-        {
-            return;
-        }
-        if (tempsRestant() <= 0.f)
-        {
-            terminerDefi(Phase::TempsEcoule);
-            return;
-        }
+        return;
     }
-
-    // Time is up: freeze the typing. The player must press Enter to try again.
-    if (!m_typing.estTermine() && !m_typing.estArrete() && tempsRestant() <= 0.f)
+    const float temps = m_typing.getTemps();
+    if (temps >= tempsLimite())
     {
-        m_typing.arreter();
+        terminerDefi(Phase::TempsEcoule);
+        return;
     }
-
-    if (m_typing.estTermine() || m_typing.estArrete())
-    {
-        m_popups.vider();   // the result must be readable
-    }
-    else
-    {
-        m_popups.update(m_typing.getTemps());
-    }
+    m_popups.update(temps);
 }
 
 bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& window)
 {
-    if (defiMoyen())
+    if (m_phase == Phase::EnCours && tempsRestant() <= 0.f)
     {
-        if (m_phase == Phase::EnCours && tempsRestant() <= 0.f)
-        {
-            terminerDefi(Phase::TempsEcoule);
-            return false;
-        }
-        if (resultatVisible())
-        {
-            return event.type == sf::Event::MouseButtonPressed
-                && event.mouseButton.button == sf::Mouse::Left
-                && boutonChoix().contains(window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y}));
-        }
+        terminerDefi(Phase::TempsEcoule);
+        return false;
     }
-
-    // Click on "Retour": we tell Game, which changes the screen
     if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
     {
-        // mapPixelToCoords takes the view (letterboxing) into account
-        sf::Vector2f souris = window.mapPixelToCoords(sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
-        // The popups are drawn on top of everything, so they receive the click first
-        if (m_popups.traiterClic(souris))
+        const auto souris = window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+        if (resultatVisible())
         {
-            return false;
+            return boutonChoix().contains(souris);
         }
-        if (m_boutonRetour.contains(souris))
-        {
-            return true;
-        }
+        return !m_popups.traiterClic(souris) && m_boutonRetour.contains(souris);
     }
-
-    // Text finished or time over: the Enter key starts a new text
-    if (event.type == sf::Event::TextEntered && event.text.unicode == 13
-        && (m_typing.estTermine() || m_typing.estArrete()))
+    if (resultatVisible() || event.type != sf::Event::TextEntered)
     {
-        demarrer(m_difficulte);
         return false;
     }
 
-    // Everything else (the typed letters) is handled by the typing engine
-    bool etaitTermine = m_typing.estTermine();
     const int erreursAvant = m_typing.getErreurs();
     m_typing.handleEvent(event);
-    if (m_difficulte != FACILE && m_typing.getErreurs() > erreursAvant)
+    if (m_phase == Phase::Attente && m_typing.aCommence())
     {
-        m_buzzer.play();   // restarts from the beginning if it was already playing
+        m_phase = Phase::EnCours;
+        m_popups.demarrer(m_difficulte != FACILE,
+                          m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
     }
-    if (defiMoyen())
+    if (m_typing.getErreurs() > erreursAvant)
     {
-        if (m_phase == Phase::Attente && m_typing.aCommence())
+        m_combo = 1.f;
+        if (m_difficulte != FACILE && m_buzzer.getBuffer())
         {
-            m_phase = Phase::EnCours;
-            m_popups.demarrer(true, 1.f);
+            m_buzzer.play();
         }
-        if (m_typing.getErreurs() > erreursAvant)
-        {
-            m_combo = 1.f;
-        }
-        if (event.type == sf::Event::TextEntered && event.text.unicode >= 32
-            && event.text.unicode != 127 && m_typing.validerMot())
-        {
-            m_score += POINTS_MOT * m_combo;
-            m_combo = std::min(COMBO_MAX, m_combo + 0.5f);
-        }
-        // The last word can still win the challenge.
-        if (m_score >= OBJECTIF)
-        {
-            terminerDefi(Phase::Reussi);
-        }
-        else if (m_typing.estTermine())
-        {
-            terminerDefi(Phase::TexteEpuise);
-        }
-        return false;
     }
-    if (!etaitTermine && m_typing.estTermine())
+    if (event.text.unicode >= 32 && event.text.unicode != 127 && m_typing.validerMot())
     {
-        onTermine();
+        m_score += POINTS_MOT * m_combo;
+        m_combo = std::min(COMBO_MAX, m_combo + 0.5f);
     }
 
+    if (m_score >= OBJECTIF)
+    {
+        terminerDefi(Phase::Reussi);
+    }
+    else if (m_typing.estTermine())
+    {
+        terminerDefi(Phase::TexteEpuise);
+    }
     return false;
 }
 
@@ -309,13 +262,16 @@ void NiveauScreen::draw(sf::RenderWindow& window) const
 
     dessinerSpecifique(window);
 
-    if (defiMoyen() && m_phase != Phase::EnCours)
+    if (m_phase != Phase::EnCours)
     {
         dessinerPanneau(window);
         return;
     }
     // Constraints, on top of everything
-    window.draw(m_cheveuSprite);
+    if (m_difficulte != MOYEN)
+    {
+        window.draw(m_cheveuSprite);
+    }
     m_popups.draw(window);
 }
 
@@ -360,7 +316,7 @@ void NiveauScreen::dessinerChamps(sf::RenderWindow& window) const
     int secondes = static_cast<int>(std::ceil(tempsRestant()));
     dessinerTexteDansChamp(window, std::to_string(secondes) + " s", m_champTemps);
 
-    dessinerTexteDansChamp(window, (defiMoyen() ? "x" : "") + afficherNombre(m_combo), m_champCombo);
+    dessinerTexteDansChamp(window, "x" + afficherNombre(m_combo), m_champCombo);
     dessinerTexteDansChamp(window, afficherNombre(m_score), m_champScore);
 }
 
@@ -383,26 +339,6 @@ void NiveauScreen::dessinerMessageCentre(sf::RenderWindow& window, const sf::Str
 // Lower frame: errors + progress bar while playing, a message once the game is over
 void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
 {
-    if (!defiMoyen() && m_typing.estTermine())
-    {
-        dessinerMessageCentre(window,
-            sf::String(L"Bravo !   ")
-                + std::to_string(static_cast<int>(m_typing.getMotsParMinute() + 0.5f)) + " mots/min   -   "
-                + std::to_string(m_typing.getErreurs()) + " erreur(s)",
-            m_fontGras, 34.f, sf::Color(30, 130, 50), 722.f);
-        dessinerMessageCentre(window, L"Entrée : nouveau texte   -   Échap : retour à la sélection",
-            m_font, 24.f, COULEUR_BRUN, 770.f);
-        return;
-    }
-
-    if (!defiMoyen() && m_typing.estArrete())
-    {
-        dessinerMessageCentre(window, L"Temps écoulé !", m_fontGras, 34.f, sf::Color(200, 40, 40), 722.f);
-        dessinerMessageCentre(window, L"Entrée : réessayer   -   Échap : retour à la sélection",
-            m_font, 24.f, COULEUR_BRUN, 770.f);
-        return;
-    }
-
     // Errors on the left
     sf::Text erreurs;
     erreurs.setFont(m_font);
@@ -422,7 +358,7 @@ void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
     fond.setOutlineColor(COULEUR_BRUN);
     window.draw(fond);
 
-    const float progression = defiMoyen() ? std::min(1.f, m_score / OBJECTIF) : m_typing.getProgression();
+    const float progression = std::min(1.f, m_score / OBJECTIF);
     sf::RectangleShape rempli(sf::Vector2f(zone.width * progression, zone.height));
     rempli.setPosition(zone.left, zone.top);
     rempli.setFillColor(sf::Color(90, 160, 90));
@@ -463,11 +399,18 @@ void NiveauScreen::dessinerPanneau(sf::RenderWindow& window) const
         // Leave the first line of the passage and the HUD visible.
         boite(245, 406, 1185, 226, papier, 4);
         boite(245, 406, 1185, 50, orClair, 3);
-        ligne(L"Niveau 1 - Moyen", 410, 30, true);
+        const char* noms[] = {"Facile", "Moyen", "Difficile"};
+        const wchar_t* regles[] = {
+            L"Anglais. Un cheveu gêne la lecture.",
+            L"Français. Clique sur les fenêtres et les insectes. Une erreur déclenche le buzzer.",
+            L"Latin. Cheveu, fenêtres et insectes. À chaque erreur, buzzer et recul de 2 mots."
+        };
+        ligne(sf::String("Niveau ") + std::to_string(m_numero) + " - " + noms[m_difficulte], 410, 30, true);
         ligne(sf::String(L"Objectif : ") + std::to_string(OBJECTIF)
               + L" points      |      Temps : " + afficherNombre(tempsLimite()) + L" s", 468, 26, true);
-        ligne(L"Recopie le texte en français. Clique sur les fenêtres et les insectes pour les chasser.", 508, 23, false);
-        ligne(L"3 pts par mot  •  Combo +0,5 jusqu’à x3  •  Erreur : buzzer et retour à x1", 543, 23, false);
+        ligne(regles[m_difficulte], 508, 22, false);
+        ligne(sf::String(std::to_string(POINTS_MOT)) + L" pts par mot  •  Combo +0,5 jusqu’à x"
+              + afficherNombre(COMBO_MAX) + L"  •  Erreur : retour à x1", 543, 23, false);
         ligne(L"Atteins l’objectif avant la fin du texte ou du temps. Écris pour démarrer !", 586, 25, true);
         return;
     }

@@ -19,12 +19,12 @@
 //   - a "Retour" button (assets/images/bouton_retour.png) to go back to level selection
 //   - a text to type, picked at random in assets/textes.json among the texts of THIS level
 //   - a countdown in the "Temps restant" box (the level ends when it reaches 0)
-//   - Niveau 1 Moyen: a timed score challenge with a start and result panel
+//   - All levels: a timed score challenge with a start and result panel
 //   - in the lower frame: the errors and a progress bar, then the result at the end
 //   - the constraints of the difficulty, which add up (see demarrer()):
-//       FACILE    : a hair on the screen, all the time
-//       MOYEN     : + popups and insects (PopupManager) + a buzzer at every mistake
-//       DIFFICILE : + a mistake sends the player two words back
+//       FACILE    : a hair on the screen
+//       MOYEN     : popups and insects (PopupManager) + a buzzer at every mistake
+//       DIFFICILE : all constraints, and a mistake sends the player two words back
 //
 // All of this is already done here. To create a new level we rewrite nothing: we copy
 // Niveau1Screen.h (see that file) and add texts in the JSON. The particularities of a
@@ -37,7 +37,7 @@
 class NiveauScreen
 {
 public:
-    // numero = level number (1, 2, 3...). It is used to pick the texts in the JSON.
+    // numero = level number (1, 2, 3...). It determines the time limit.
     // windowSize = size of the logical screen (TAILLE_VUE converted to integers).
     NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u& windowSize);
     virtual ~NiveauScreen() {}
@@ -49,8 +49,6 @@ public:
     // To be called every time the player ENTERS the level: picks a new text.
     void demarrer(Difficulte difficulte);
 
-    // Volume of the buzzer, from 0 to 100 (the one chosen in the settings).
-    void definirVolume(float volume) { m_buzzer.setVolume(volume); }
 
     // To be called every frame: watches the countdown and moves the popups.
     void update();
@@ -60,16 +58,18 @@ public:
 
     void draw(sf::RenderWindow& window) const;
 
+    bool reussi() const { return m_phase == Phase::Reussi; }
+
 protected:
     // ---- Extension points: override them in a special level ----
 
     // Time limit of the level, in seconds. Shown in the "Temps restant" box.
-    virtual float tempsLimite() const { return defiMoyen() ? 90.f : 240.f; }
+    virtual float tempsLimite() const { return 100.f - 10.f * m_numero; }
 
     // Called at the start of every game (after the text has been chosen).
     virtual void onDemarrage() {}
 
-    // Called only once, at the moment the player finishes the text.
+    // Called once on victory.
     virtual void onTermine() {}
 
     // To draw an extra element (decor, lives...). Drawn last.
@@ -83,7 +83,6 @@ protected:
 
 private:
     enum class Phase { Attente, EnCours, Reussi, TexteEpuise, TempsEcoule };
-    bool defiMoyen() const { return m_numero == 1 && m_difficulte == MOYEN; }
     bool resultatVisible() const { return m_phase != Phase::Attente && m_phase != Phase::EnCours; }
     void terminerDefi(Phase resultat);
     void dessinerPanneau(sf::RenderWindow& window) const;
@@ -110,7 +109,7 @@ private:
 
     sf::Texture m_cheveuTexture;
     sf::Sprite m_cheveuSprite;
-    sf::SoundBuffer m_buzzerSon;   // must be declared before the sf::Sound that uses it
+    sf::SoundBuffer m_buzzerSon;
     sf::Sound m_buzzer;
 
     sf::FloatRect m_boutonRetour;

@@ -35,6 +35,10 @@ add_executable(dactiloGame
     include/pl_mpeg.h
     include/NiveauScreen.h
     include/Niveau1Screen.h
+    include/Niveau2Screen.h
+    include/Niveau3Screen.h
+    include/Niveau4Screen.h
+    include/Niveau5Screen.h
     include/PopupManager.h
     include/TypingTest.h
     include/TextLoader.h
