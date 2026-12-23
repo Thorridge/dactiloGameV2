@@ -5,6 +5,10 @@
 #include "GameConfig.h"
 #include "IntroVideo.h"
 #include "Niveau1Screen.h"
+#include "Niveau2Screen.h"
+#include "Niveau3Screen.h"
+#include "Niveau4Screen.h"
+#include "Niveau5Screen.h"
 #include "ParametresScreen.h"
 
 // The game: owns the window and switches between the screens (see enum Etat).
@@ -23,6 +27,7 @@ private:
     void ouvrirNiveau(int numero);
     void chargerReglement();
     void dessinerReglement();
+    void dessinerOngletsDifficulte();                   // the Facile / Moyen / Difficile tabs
     void terminerIntro();                               // stops the intro and goes to the menu
     void update();
     void render();
@@ -55,8 +60,12 @@ private:
     IntroVideo m_intro;
     ParametresScreen m_parametresScreen;
 
-    // Levels. Only level 1 exists for now (see Niveau1Screen.h to add the others).
+    // The five levels (see Niveau1Screen.h to add one more)
     Niveau1Screen m_niveau1;
+    Niveau2Screen m_niveau2;
+    Niveau3Screen m_niveau3;
+    Niveau4Screen m_niveau4;
+    Niveau5Screen m_niveau5;
     NiveauScreen* m_niveauCourant;   // level being played (nullptr outside the JEU state)
 };
 

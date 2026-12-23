@@ -58,6 +58,10 @@
 		<Unit filename="include/GameConfig.h" />
 		<Unit filename="include/IntroVideo.h" />
 		<Unit filename="include/Niveau1Screen.h" />
+		<Unit filename="include/Niveau2Screen.h" />
+		<Unit filename="include/Niveau3Screen.h" />
+		<Unit filename="include/Niveau4Screen.h" />
+		<Unit filename="include/Niveau5Screen.h" />
 		<Unit filename="include/NiveauScreen.h" />
 		<Unit filename="include/Outils.h" />
 		<Unit filename="include/ParametresScreen.h" />

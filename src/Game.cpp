@@ -14,9 +14,19 @@ namespace
     const sf::FloatRect RETOUR_REGLEMENT(540.f, 882.f, 366.f, 122.f);
 
     // Clickable zones of the level selection screen (logical 1920 x 1080 coordinates,
-    // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty...
+    // see TAILLE_VUE in Outils.h): the two arrows that change the difficulty, then the
+    // difficulty tabs, then the five level boxes (box number i opens level i + 1).
     const sf::FloatRect FLECHE_GAUCHE(247.f, 556.f, 98.f, 151.f);
     const sf::FloatRect FLECHE_DROITE(1594.f, 556.f, 97.f, 151.f);
+    // Difficulty tabs, drawn above the level boxes. They cover the "Niveau actuel : ..."
+    // banner that is part of the selection images. Positions measured on those images
+    // (1672 x 941) and converted to the logical screen: 3 tabs of 206 x 98, 8 px apart.
+    const std::array<sf::FloatRect, NB_DIFFICULTES> ONGLETS_DIFFICULTE = {{
+        rectSurEcran(519.f, 192.f, 206.f, 98.f, sf::Vector2u(TAILLE_VUE)),
+        rectSurEcran(733.f, 192.f, 206.f, 98.f, sf::Vector2u(TAILLE_VUE)),
+        rectSurEcran(947.f, 192.f, 206.f, 98.f, sf::Vector2u(TAILLE_VUE))
+    }};
+    const char* const NOMS_DIFFICULTE[NB_DIFFICULTES] = {"Facile", "Moyen", "Difficile"};
     // ...and the five level boxes (box number i opens level i + 1)
     const std::array<sf::FloatRect, 5> CASES_NIVEAUX = {{
         {398.f, 374.f, 321.f, 216.f},
@@ -39,6 +49,10 @@ Game::Game()
     , m_boutonRetour(228.f, 108.f, 240.f, 90.f)
     , m_parametresScreen(m_font, TAILLE_VUE)
     , m_niveau1(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau2(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau3(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau4(m_font, sf::Vector2u(TAILLE_VUE))
+    , m_niveau5(m_font, sf::Vector2u(TAILLE_VUE))
     , m_niveauCourant(nullptr)
 {
 }
@@ -116,7 +130,10 @@ bool Game::init()
     }
 
     // Each screen loads its own images
-    if (!m_parametresScreen.chargerRessources() || !m_niveau1.chargerRessources())
+    if (!m_parametresScreen.chargerRessources() ||
+        !m_niveau1.chargerRessources() || !m_niveau2.chargerRessources() ||
+        !m_niveau3.chargerRessources() || !m_niveau4.chargerRessources() ||
+        !m_niveau5.chargerRessources())
     {
         return false;
     }
@@ -280,6 +297,16 @@ void Game::traiterSelection(const sf::Vector2f& souris)
         return;
     }
 
+    // Click on one of the three tabs: choose that difficulty directly
+    for (int i = 0; i < NB_DIFFICULTES; ++i)
+    {
+        if (ONGLETS_DIFFICULTE[i].contains(souris))
+        {
+            m_difficulte = static_cast<Difficulte>(i);
+            return;
+        }
+    }
+
     if (m_difficulte != FACILE && FLECHE_GAUCHE.contains(souris))
     {
         m_difficulte = (m_difficulte == MOYEN) ? FACILE : MOYEN;
@@ -310,6 +337,18 @@ void Game::ouvrirNiveau(int numero)
     {
     case 1:
         m_niveauCourant = &m_niveau1;
+        break;
+    case 2:
+        m_niveauCourant = &m_niveau2;
+        break;
+    case 3:
+        m_niveauCourant = &m_niveau3;
+        break;
+    case 4:
+        m_niveauCourant = &m_niveau4;
+        break;
+    case 5:
+        m_niveauCourant = &m_niveau5;
         break;
     default:
         std::cout << "Le niveau " << numero << " n'est pas encore disponible" << std::endl;
@@ -424,6 +463,44 @@ void Game::dessinerReglement()
     texte(L"Retour", 723, 943, 56, true);
 }
 
+// Draws the three difficulty tabs; the chosen one is lighter, bigger and has a thicker border.
+void Game::dessinerOngletsDifficulte()
+{
+    const sf::Color bois(190, 135, 75);
+    const sf::Color boisChoisi(244, 200, 128);
+    const sf::Color bord(90, 46, 16);
+    const sf::Color couleurTexte(58, 26, 8);
+
+    for (int i = 0; i < NB_DIFFICULTES; ++i)
+    {
+        const bool choisi = (i == m_difficulte);
+        const sf::FloatRect zone = ONGLETS_DIFFICULTE[i];
+
+        // Shadow, then the wooden board
+        sf::FloatRect ombre = zone;
+        ombre.left += 4.f;
+        ombre.top += 6.f;
+        sf::ConvexShape formeOmbre = formeRectArrondi(ombre, 18.f);
+        formeOmbre.setFillColor(sf::Color(0, 0, 0, 90));
+        m_window.draw(formeOmbre);
+
+        sf::ConvexShape planche = formeRectArrondi(zone, 18.f);
+        planche.setFillColor(choisi ? boisChoisi : bois);
+        planche.setOutlineColor(bord);
+        planche.setOutlineThickness(choisi ? 5.f : 3.f);
+        m_window.draw(planche);
+
+        // Label centered in the tab
+        sf::Text texte(NOMS_DIFFICULTE[i], m_font, choisi ? 46 : 40);
+        texte.setStyle(sf::Text::Bold);
+        texte.setFillColor(couleurTexte);
+        const sf::FloatRect bornes = texte.getLocalBounds();
+        texte.setPosition(zone.left + (zone.width - bornes.width) / 2.f - bornes.left,
+                          zone.top + (zone.height - bornes.height) / 2.f - bornes.top);
+        m_window.draw(texte);
+    }
+}
+
 void Game::render()
 {
     m_window.clear(sf::Color::Black);   // the black bars around the view stay black
@@ -442,6 +519,10 @@ void Game::render()
         if (m_etatActuel == REGLEMENT)
         {
             dessinerReglement();
+        }
+        else
+        {
+            dessinerOngletsDifficulte();
         }
     }
     else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
