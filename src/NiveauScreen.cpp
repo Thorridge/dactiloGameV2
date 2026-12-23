@@ -1,58 +1,97 @@
 #include "NiveauScreen.h"
 #include "Outils.h"
 #include "TextLoader.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 
 namespace
 {
-    // All the positions below were measured on the background image (1672 x 941).
-    // They are converted automatically to the logical screen (see rectSurEcran).
-    const float RETOUR_X = 731.f, RETOUR_Y = 106.f;                                       // top-left corner of the Retour button
-    const float TEXTE_X = 250.f, TEXTE_Y = 342.f, TEXTE_L = 1175.f, TEXTE_H = 285.f;     // zone of the text to type (inside the big frame)
-    const float TEMPS_X = 517.f, TEMPS_Y = 121.f, TEMPS_L = 173.f, TEMPS_H = 60.f;       // "Temps restant" field
-    const float COMBO_X = 1278.f, COMBO_Y = 93.f, COMBO_L = 155.f, COMBO_H = 54.f;       // "Combo actuel" field
-    const float SCORE_X = 1278.f, SCORE_Y = 158.f, SCORE_L = 155.f, SCORE_H = 53.f;      // "Score actuel" field
+    const float RETOUR_X = 731.f, RETOUR_Y = 106.f;
+    const float TEXTE_X = 250.f, TEXTE_Y = 342.f, TEXTE_L = 1175.f, TEXTE_H = 285.f;
+    const float TEMPS_X = 517.f, TEMPS_Y = 121.f, TEMPS_L = 173.f, TEMPS_H = 60.f;
+    const float COMBO_X = 1278.f, COMBO_Y = 93.f, COMBO_L = 155.f, COMBO_H = 54.f;
+    const float SCORE_X = 1278.f, SCORE_Y = 158.f, SCORE_L = 155.f, SCORE_H = 53.f;
 
-    // Lower frame (status bar): inside it x = 215..1458, y = 713..806
-    const float BARRE_X = 480.f, BARRE_Y = 751.f, BARRE_L = 940.f, BARRE_H = 18.f;       // progress bar
-    const float ERREURS_X = 250.f, ERREURS_Y = 740.f;                                    // "Erreurs : N"
-    const float MESSAGE_CENTRE_X = 836.f;                                                // center of the frame (result message)
+    const float BARRE_X = 480.f, BARRE_Y = 751.f, BARRE_L = 940.f, BARRE_H = 18.f;
+    const float ERREURS_X = 250.f, ERREURS_Y = 740.f;
+    const float MESSAGE_CENTRE_X = 836.f;
 
-    // Hair, in logical coordinates: it crosses the whole text
     const float CHEVEU_X = 290.f, CHEVEU_Y = 350.f, CHEVEU_L = 1340.f;
-
-    // The popups are a bit rarer in DIFFICILE, because going back two words is added to them
     const float DELAI_POPUPS_DIFFICILE = 1.3f;
 
-    const sf::Color COULEUR_BRUN(95, 50, 20);
+    const int POINTS_BASE_MOT = 10;
+    const float DUREE_POPUP_COMBO = 1.6f;
 
-    const float TAILLE_TEXTE_MAX = 38.f;   // font size (image pixels) tried first for the text
-    const float TAILLE_TEXTE_MIN = 18.f;   // we never go below this
+    const sf::Color COULEUR_BRUN(95, 50, 20);
+    const float TAILLE_TEXTE_MAX = 38.f;
+    const float TAILLE_TEXTE_MIN = 18.f;
+
+    // Indices correspondant à Game::Difficulte (FACILE=0, MOYEN=1, DIFFICILE=2)
+    constexpr int DIFF_FACILE = 0;
+    constexpr int DIFF_MOYEN = 1;
+    constexpr int DIFF_DIFFICILE = 2;
+
+    int calculerMultiplicateurCombo(int motsConsecutifs)
+    {
+        if (motsConsecutifs >= 8) return 5;
+        if (motsConsecutifs >= 6) return 4;
+        if (motsConsecutifs >= 4) return 3;
+        if (motsConsecutifs >= 2) return 2;
+        return 1;
+    }
+
+    float calculerFacteurMalus(int difficulte, int niveau)
+    {
+        float malusTotal = 0.f;
+        if (difficulte == DIFF_MOYEN)
+        {
+            malusTotal += 0.10f;
+        }
+        else if (difficulte == DIFF_DIFFICILE)
+        {
+            malusTotal += 0.25f;
+        }
+
+        if (niveau > 1)
+        {
+            malusTotal += std::min(0.15f, (niveau - 1) * 0.03f);
+        }
+
+        return std::max(0.50f, 1.f - malusTotal);
+    }
 }
 
 NiveauScreen::NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u& windowSize)
     : m_numero(numero)
     , m_font(font)
     , m_windowSize(windowSize)
-    , m_boutonRetour(0.f, 0.f, 0.f, 0.f)   // set in chargerRessources(), once the image size is known
+    , m_boutonRetour(0.f, 0.f, 0.f, 0.f)
     , m_zoneTexte(rectSurEcran(TEXTE_X, TEXTE_Y, TEXTE_L, TEXTE_H, windowSize))
     , m_champTemps(rectSurEcran(TEMPS_X, TEMPS_Y, TEMPS_L, TEMPS_H, windowSize))
     , m_champCombo(rectSurEcran(COMBO_X, COMBO_Y, COMBO_L, COMBO_H, windowSize))
     , m_champScore(rectSurEcran(SCORE_X, SCORE_Y, SCORE_L, SCORE_H, windowSize))
     , m_dernierTexte(-1)
-    , m_difficulte(MOYEN)
+    , m_difficulte(DIFF_MOYEN)
     , m_score(0)
     , m_combo(0)
     , m_typing(font)
     , m_popups(font, m_fontGras)
+    , m_motsConsecutifs(0)
+    , m_multiplicateurActuel(1)
+    , m_popupComboActif(false)
+    , m_popupComboEstPerte(false)
 {
+}
+
+void NiveauScreen::definirVolume(float volume)
+{
+    m_buzzer.setVolume(volume);
 }
 
 bool NiveauScreen::chargerRessources()
 {
-    // Background: stretched over the whole logical screen
     if (!m_fondTexture.loadFromFile("assets/images/fond_level.png"))
     {
         std::cout << "Impossible de charger fond_level.png" << std::endl;
@@ -64,8 +103,6 @@ bool NiveauScreen::chargerRessources()
         static_cast<float>(m_windowSize.y) / m_fondTexture.getSize().y
     );
 
-    // Retour button: a transparent PNG placed between the time box and the combo box.
-    // The clickable rectangle is exactly the one covered by the image.
     if (!m_retourTexture.loadFromFile("assets/images/bouton_retour.png"))
     {
         std::cout << "Impossible de charger bouton_retour.png" << std::endl;
@@ -87,7 +124,6 @@ bool NiveauScreen::chargerRessources()
         return false;
     }
 
-    // Constraints. The game stays playable if one of these files is missing.
     if (m_cheveuTexture.loadFromFile("assets/images/popUps/popUp_cheuveux.png"))
     {
         m_cheveuTexture.setSmooth(true);
@@ -112,15 +148,14 @@ bool NiveauScreen::chargerRessources()
 
     m_popups.chargerRessources();
 
-    // Texts of each difficulty (assets/textes.json)
-    return chargerTextes("assets/textes.json", "facile", m_textes[FACILE])
-        && chargerTextes("assets/textes.json", "moyen", m_textes[MOYEN])
-        && chargerTextes("assets/textes.json", "difficile", m_textes[DIFFICILE]);
+    return chargerTextes("assets/textes.json", "facile", m_textes[DIFF_FACILE])
+        && chargerTextes("assets/textes.json", "moyen", m_textes[DIFF_MOYEN])
+        && chargerTextes("assets/textes.json", "difficile", m_textes[DIFF_DIFFICILE]);
 }
 
-void NiveauScreen::demarrer(Difficulte difficulte)
+void NiveauScreen::demarrer(int difficulte)
 {
-    m_difficulte = difficulte;
+    m_difficulte = std::clamp(difficulte, DIFF_FACILE, DIFF_DIFFICILE);
     const std::vector<std::string>& textes = m_textes[m_difficulte];
 
     if (textes.empty())
@@ -128,7 +163,6 @@ void NiveauScreen::demarrer(Difficulte difficulte)
         return;
     }
 
-    // Pick a random text, different from the previous one when there are several
     int index;
     do
     {
@@ -136,8 +170,6 @@ void NiveauScreen::demarrer(Difficulte difficulte)
     } while (textes.size() > 1 && index == m_dernierTexte);
     m_dernierTexte = index;
 
-    // Try the biggest font first; if the wrapped text is taller than the frame,
-    // make the font smaller until it fits (a long text must never leave the frame).
     float tailleImage = TAILLE_TEXTE_MAX;
     m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
     while (m_typing.getHauteurTexte() > m_zoneTexte.height && tailleImage > TAILLE_TEXTE_MIN)
@@ -146,21 +178,68 @@ void NiveauScreen::demarrer(Difficulte difficulte)
         m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
     }
 
-    // The score and the combo restart from zero with every new text.
-    // (Placeholder: when the real rules exist, decide here what must be kept.)
     m_score = 0;
     m_combo = 0;
+    m_motsConsecutifs = 0;
+    m_multiplicateurActuel = 1;
+    m_popupComboActif = false;
 
-    // Constraints of the difficulty (the hair is always there, see draw())
-    m_typing.definirRecul(m_difficulte == DIFFICILE);
-    m_popups.demarrer(m_difficulte != FACILE, m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
+    m_typing.definirRecul(m_difficulte == DIFF_DIFFICILE);
+    m_popups.demarrer(m_difficulte != DIFF_FACILE,
+                      m_difficulte == DIFF_DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
 
     onDemarrage();
 }
 
+void NiveauScreen::declencherPopupCombo(const sf::String& texte, bool estPerte)
+{
+    m_popupComboTexte = texte;
+    m_popupComboEstPerte = estPerte;
+    m_popupComboActif = true;
+    m_horlogePopupCombo.restart();
+}
+
+void NiveauScreen::mettreAJourComboEtScore()
+{
+    const bool erreur = m_typing.consommerErreurSurvenue();
+    const int motsValides = m_typing.consommerMotsValides();
+    const float facteurMalus = calculerFacteurMalus(m_difficulte, m_numero);
+
+    if (erreur)
+    {
+        const int ancienMult = m_multiplicateurActuel;
+        m_motsConsecutifs = 0;
+        m_combo = 0;
+        m_multiplicateurActuel = 1;
+
+        if (ancienMult > 1)
+        {
+            declencherPopupCombo(L"COMBO PERDU !", true);
+        }
+    }
+
+    if (motsValides > 0)
+    {
+        for (int i = 0; i < motsValides; ++i)
+        {
+            ++m_motsConsecutifs;
+            const int nouveauMult = calculerMultiplicateurCombo(m_motsConsecutifs);
+            const int gainMot = static_cast<int>(std::round(POINTS_BASE_MOT * nouveauMult * facteurMalus));
+
+            m_score += std::max(1, gainMot);
+            m_combo = m_motsConsecutifs;
+
+            if (nouveauMult > m_multiplicateurActuel)
+            {
+                m_multiplicateurActuel = nouveauMult;
+                declencherPopupCombo(L"COMBO x" + std::to_wstring(m_multiplicateurActuel) + L" !", false);
+            }
+        }
+    }
+}
+
 void NiveauScreen::update()
 {
-    // Time is up: freeze the typing. The player must press Enter to try again.
     if (!m_typing.estTermine() && !m_typing.estArrete() && tempsRestant() <= 0.f)
     {
         m_typing.arreter();
@@ -168,22 +247,24 @@ void NiveauScreen::update()
 
     if (m_typing.estTermine() || m_typing.estArrete())
     {
-        m_popups.vider();   // the result must be readable
+        m_popups.vider();
     }
     else
     {
         m_popups.update(m_typing.getTemps());
     }
+
+    if (m_popupComboActif && m_horlogePopupCombo.getElapsedTime().asSeconds() >= DUREE_POPUP_COMBO)
+    {
+        m_popupComboActif = false;
+    }
 }
 
 bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& window)
 {
-    // Click on "Retour": we tell Game, which changes the screen
     if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
     {
-        // mapPixelToCoords takes the view (letterboxing) into account
         sf::Vector2f souris = window.mapPixelToCoords(sf::Vector2i(event.mouseButton.x, event.mouseButton.y));
-        // The popups are drawn on top of everything, so they receive the click first
         if (m_popups.traiterClic(souris))
         {
             return false;
@@ -194,7 +275,6 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
         }
     }
 
-    // Text finished or time over: the Enter key starts a new text
     if (event.type == sf::Event::TextEntered && event.text.unicode == 13
         && (m_typing.estTermine() || m_typing.estArrete()))
     {
@@ -202,14 +282,17 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
         return false;
     }
 
-    // Everything else (the typed letters) is handled by the typing engine
     bool etaitTermine = m_typing.estTermine();
     const int erreursAvant = m_typing.getErreurs();
     m_typing.handleEvent(event);
-    if (m_difficulte != FACILE && m_typing.getErreurs() > erreursAvant)
+
+    if (m_difficulte != DIFF_FACILE && m_typing.getErreurs() > erreursAvant)
     {
-        m_buzzer.play();   // restarts from the beginning if it was already playing
+        m_buzzer.play();
     }
+
+    mettreAJourComboEtScore();
+
     if (!etaitTermine && m_typing.estTermine())
     {
         onTermine();
@@ -229,9 +312,32 @@ void NiveauScreen::draw(sf::RenderWindow& window) const
 
     dessinerSpecifique(window);
 
-    // Constraints, on top of everything
     window.draw(m_cheveuSprite);
     m_popups.draw(window);
+    dessinerPopupCombo(window);
+}
+
+void NiveauScreen::dessinerPopupCombo(sf::RenderWindow& window) const
+{
+    if (!m_popupComboActif)
+    {
+        return;
+    }
+
+    const sf::FloatRect cadre = rectSurEcran(1160.f, 232.f, 310.f, 76.f, m_windowSize);
+    sf::RectangleShape fond(sf::Vector2f(cadre.width, cadre.height));
+    fond.setPosition(cadre.left, cadre.top);
+    fond.setFillColor(m_popupComboEstPerte ? sf::Color(175, 45, 45, 230) : sf::Color(45, 135, 65, 230));
+    fond.setOutlineThickness(3.f);
+    fond.setOutlineColor(sf::Color(255, 230, 170));
+    window.draw(fond);
+
+    sf::Text texte(m_popupComboTexte, m_fontGras, taille(30.f));
+    texte.setFillColor(sf::Color::White);
+    const sf::FloatRect bornes = texte.getLocalBounds();
+    texte.setOrigin(bornes.left + bornes.width / 2.f, bornes.top + bornes.height / 2.f);
+    texte.setPosition(cadre.left + cadre.width / 2.f, cadre.top + cadre.height / 2.f);
+    window.draw(texte);
 }
 
 unsigned int NiveauScreen::taille(float tailleSurImage) const
@@ -245,14 +351,12 @@ sf::Vector2f NiveauScreen::positionSurEcran(float x, float y) const
     return sf::Vector2f(r.left, r.top);
 }
 
-// Seconds left before the time limit (the timer starts at the first typed letter)
 float NiveauScreen::tempsRestant() const
 {
     float reste = tempsLimite() - m_typing.getTemps();
     return reste > 0.f ? reste : 0.f;
 }
 
-// Writes a value centered inside one of the empty fields of the background image
 void NiveauScreen::dessinerTexteDansChamp(sf::RenderWindow& window, const std::string& valeur,
                                           const sf::FloatRect& champ) const
 {
@@ -268,19 +372,16 @@ void NiveauScreen::dessinerTexteDansChamp(sf::RenderWindow& window, const std::s
     window.draw(texte);
 }
 
-// The three boxes at the top of the screen
 void NiveauScreen::dessinerChamps(sf::RenderWindow& window) const
 {
-    // ceil: "90" is shown until one full second has passed, and "0" only when time is up
     int secondes = static_cast<int>(std::ceil(tempsRestant()));
     dessinerTexteDansChamp(window, std::to_string(secondes) + " s", m_champTemps);
 
-    // Placeholders: they only show m_combo and m_score (always 0 for now)
-    dessinerTexteDansChamp(window, std::to_string(m_combo), m_champCombo);
+    const std::string comboLabel = std::to_string(m_combo) + " (x" + std::to_string(m_multiplicateurActuel) + ")";
+    dessinerTexteDansChamp(window, comboLabel, m_champCombo);
     dessinerTexteDansChamp(window, std::to_string(m_score), m_champScore);
 }
 
-// Writes a message centered horizontally in the lower frame
 void NiveauScreen::dessinerMessageCentre(sf::RenderWindow& window, const sf::String& message,
                                          const sf::Font& font, float tailleImage, const sf::Color& couleur,
                                          float yImage) const
@@ -296,7 +397,6 @@ void NiveauScreen::dessinerMessageCentre(sf::RenderWindow& window, const sf::Str
     window.draw(texte);
 }
 
-// Lower frame: errors + progress bar while playing, a message once the game is over
 void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
 {
     if (m_typing.estTermine())
@@ -319,7 +419,6 @@ void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
         return;
     }
 
-    // Errors on the left
     sf::Text erreurs;
     erreurs.setFont(m_font);
     erreurs.setCharacterSize(taille(30.f));
@@ -328,7 +427,6 @@ void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
     erreurs.setPosition(positionSurEcran(ERREURS_X, ERREURS_Y));
     window.draw(erreurs);
 
-    // Progress bar: fills up as the player types
     sf::FloatRect zone = rectSurEcran(BARRE_X, BARRE_Y, BARRE_L, BARRE_H, m_windowSize);
 
     sf::RectangleShape fond(sf::Vector2f(zone.width, zone.height));

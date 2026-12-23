@@ -20,6 +20,9 @@ TypingTest::TypingTest(const sf::Font& font)
     , m_tempsFinal(0.f)
     , m_reculActif(false)
     , m_enPause(false)
+    , m_motEnCoursSansFaute(true)
+    , m_motsValidesEvenement(0)
+    , m_erreurEvenement(false)
 {
 }
 
@@ -35,6 +38,9 @@ void TypingTest::definirTexte(const std::string& texteUtf8, const sf::FloatRect&
     m_chronoLance = false;
     m_tempsFinal = 0.f;
     m_enPause = false;
+    m_motEnCoursSansFaute = true;
+    m_motsValidesEvenement = 0;
+    m_erreurEvenement = false;
 
     m_texteAffiche.setFont(m_font);
     m_texteAffiche.setCharacterSize(m_taille);
@@ -45,12 +51,9 @@ void TypingTest::definirTexte(const std::string& texteUtf8, const sf::FloatRect&
     creerLettres();
 }
 
-// Splits the text into lines: we replace some spaces with a '\n'.
-// The displayed text therefore has EXACTLY the same length as m_cible, which lets us
-// find the position of letter number i with findCharacterPos(i).
 void TypingTest::retournerALaLigne(const sf::FloatRect& zone)
 {
-    sf::Text mesure("", m_font, m_taille);   // only used to measure widths
+    sf::Text mesure("", m_font, m_taille);
     sf::String affiche = m_cible;
 
     std::size_t debutLigne = 0;
@@ -65,7 +68,6 @@ void TypingTest::retournerALaLigne(const sf::FloatRect& zone)
 
         mesure.setString(affiche.substring(debutLigne, i - debutLigne + 1));
 
-        // The line is too wide: cut at the last space we met
         if (mesure.getLocalBounds().width > zone.width && dernierEspace > static_cast<int>(debutLigne))
         {
             affiche[dernierEspace] = '\n';
@@ -77,8 +79,6 @@ void TypingTest::retournerALaLigne(const sf::FloatRect& zone)
     m_texteAffiche.setString(affiche);
 }
 
-// Creates one small sf::Text per letter, placed exactly on top of the gray letter.
-// When the player types, these letters are drawn over it in green or red.
 void TypingTest::creerLettres()
 {
     m_lettres.clear();
@@ -98,7 +98,6 @@ void TypingTest::mettreAJourCouleurs()
     {
         bool bonne = (m_saisie[i] == m_cible[i]);
 
-        // A mistake on a space would be invisible: show a red "_" instead
         if (!bonne && m_cible[i] == ' ')
         {
             m_lettres[i].setString("_");
@@ -114,13 +113,11 @@ void TypingTest::mettreAJourCouleurs()
 
 void TypingTest::handleEvent(const sf::Event& event)
 {
-    // TextEntered = the character really typed (capitals, accents...)
     if (event.type != sf::Event::TextEntered || m_termine || m_arrete)
     {
         return;
     }
 
-    // Just after a mistake: ignore the keys the player was already pressing
     if (m_enPause)
     {
         if (m_horlogePause.getElapsedTime().asSeconds() < DUREE_PAUSE)
@@ -141,33 +138,51 @@ void TypingTest::handleEvent(const sf::Event& event)
     }
     else if (c >= 32 && c != 127 && m_saisie.getSize() < m_cible.getSize())
     {
-        // The timer starts at the first typed letter
         if (!m_chronoLance)
         {
             m_horloge.restart();
             m_chronoLance = true;
         }
 
-        if (m_cible[m_saisie.getSize()] != c)
+        const std::size_t pos = m_saisie.getSize();
+        const sf::Uint32 attendu = m_cible[pos];
+
+        if (attendu != c)
         {
             ++m_erreurs;
+            m_motEnCoursSansFaute = false;
+            m_erreurEvenement = true;
 
-            // The wrong letter is not written and the player goes back
             if (m_reculActif)
             {
                 reculerDeMots(MOTS_RECUL);
+                m_motEnCoursSansFaute = true;
                 m_enPause = true;
                 m_horlogePause.restart();
+                mettreAJourCouleurs();
                 return;
             }
         }
 
         m_saisie += sf::String(c);
 
-        // Finished = the last letter has been typed. Wrong letters do not block the end:
-        // they are already counted in m_erreurs (and shown in red).
+        // Fin de mot sur un espace tapé sans faute
+        if (attendu == ' ' && c == ' ')
+        {
+            if (m_motEnCoursSansFaute)
+            {
+                ++m_motsValidesEvenement;
+            }
+            m_motEnCoursSansFaute = true;
+        }
+
+        // Fin du texte : valide le dernier mot s'il n'a pas eu d'erreur
         if (m_saisie.getSize() == m_cible.getSize())
         {
+            if (m_motEnCoursSansFaute)
+            {
+                ++m_motsValidesEvenement;
+            }
             m_termine = true;
             m_tempsFinal = m_horloge.getElapsedTime().asSeconds();
         }
@@ -176,13 +191,10 @@ void TypingTest::handleEvent(const sf::Event& event)
     mettreAJourCouleurs();
 }
 
-// Goes back to the start of the word located "nombre" words before the current one
-// (or to the start of the text if there are not enough words).
 void TypingTest::reculerDeMots(int nombre)
 {
     std::size_t position = m_saisie.getSize();
 
-    // Start of the current word
     while (position > 0 && m_cible[position - 1] != ' ')
     {
         --position;
@@ -190,7 +202,7 @@ void TypingTest::reculerDeMots(int nombre)
 
     for (int i = 0; i < nombre && position > 0; ++i)
     {
-        --position;   // the space before the word
+        --position;
         while (position > 0 && m_cible[position - 1] != ' ')
         {
             --position;
@@ -200,11 +212,25 @@ void TypingTest::reculerDeMots(int nombre)
     m_saisie = m_saisie.substring(0, position);
 }
 
+int TypingTest::consommerMotsValides()
+{
+    const int n = m_motsValidesEvenement;
+    m_motsValidesEvenement = 0;
+    return n;
+}
+
+bool TypingTest::consommerErreurSurvenue()
+{
+    const bool err = m_erreurEvenement;
+    m_erreurEvenement = false;
+    return err;
+}
+
 void TypingTest::arreter()
 {
     if (!m_termine && !m_arrete)
     {
-        m_tempsFinal = getTemps();   // read the time BEFORE setting the flag (getTemps uses it)
+        m_tempsFinal = getTemps();
         m_arrete = true;
     }
 }
@@ -224,7 +250,6 @@ void TypingTest::draw(sf::RenderWindow& window) const
         window.draw(m_lettres[i]);
     }
 
-    // Small cursor in front of the next letter to type
     if (!m_termine && !m_arrete)
     {
         sf::RectangleShape curseur(sf::Vector2f(m_taille / 14.f + 1.f, m_taille * 1.15f));
