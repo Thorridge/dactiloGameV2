@@ -6,6 +6,7 @@
 #include <ctime>
 #include <iostream>
 #include <fstream>
+#include <typeinfo>
 
 namespace
 {
@@ -391,6 +392,9 @@ void Game::ouvrirNiveau(int numero)
     }
 
     m_numeroNiveau = numero;
+    // Introspection: the static type of the pointer is NiveauScreen, but typeid gives the
+    // real class of the object at run time (it works because NiveauScreen is polymorphic).
+    std::cout << "Level opened: " << typeid(*m_niveauCourant).name() << std::endl;
     m_niveauCourant->demarrer(m_difficulte);   // picks a new text
     m_etatActuel = JEU;
 }
