@@ -9,6 +9,9 @@
 
 namespace
 {
+    // Door on the right of the menu (logical coordinates): entrance of the final boss
+    const sf::FloatRect BOSS_DOOR(1450.f, 170.f, 235.f, 520.f);
+
     const sf::FloatRect BOUTON_REGLES(1483.f, 106.f, 228.f, 89.f);
     // Coordinates in the original 1448 x 1086 artwork.
     const sf::FloatRect RETOUR_REGLEMENT(540.f, 882.f, 366.f, 122.f);
@@ -40,6 +43,7 @@ Game::Game()
     , m_parametresScreen(m_font, TAILLE_VUE)
     , m_niveau1(m_font, sf::Vector2u(TAILLE_VUE))
     , m_niveauCourant(nullptr)
+    , m_boss(m_font, sf::Vector2u(TAILLE_VUE))
 {
 }
 
@@ -116,7 +120,8 @@ bool Game::init()
     }
 
     // Each screen loads its own images
-    if (!m_parametresScreen.chargerRessources() || !m_niveau1.chargerRessources())
+    if (!m_parametresScreen.chargerRessources() || !m_niveau1.chargerRessources()
+        || !m_boss.loadResources())
     {
         return false;
     }
@@ -194,6 +199,14 @@ void Game::processEvents()
                 terminerIntro();
             }
         }
+        else if (m_etatActuel == BOSS)
+        {
+            // The boss handles Escape itself: leaving the fight costs an attempt
+            if (m_boss.handleEvent(event))
+            {
+                leaveBoss();
+            }
+        }
         else if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
         {
             if (m_etatActuel == MENU)
@@ -246,6 +259,10 @@ void Game::traiterClic(const sf::Vector2f& souris)
         else if (m_boutonQuitter.contains(souris))
         {
             m_window.close();
+        }
+        else if (BOSS_DOOR.contains(souris) && areAllLevelsCompleted())
+        {
+            openBoss();
         }
     }
     else if (m_etatActuel == SELECTION_NIVEAU)
@@ -322,6 +339,29 @@ void Game::ouvrirNiveau(int numero)
     m_etatActuel = JEU;
 }
 
+// TODO: return true only when every level is completed (needs the unlocking system).
+bool Game::areAllLevelsCompleted() const
+{
+    return true;
+}
+
+// TODO: play the animation of the door first, then start the fight.
+void Game::openBoss()
+{
+    m_boss.start();
+    m_etatActuel = BOSS;
+}
+
+void Game::leaveBoss()
+{
+    if (m_boss.isGameOver())
+    {
+        // TODO: lock all the levels again (needs the unlocking system)
+        std::cout << "Boss perdu : tous les niveaux sont a recommencer" << std::endl;
+    }
+    m_etatActuel = MENU;
+}
+
 void Game::terminerIntro()
 {
     m_intro.arreter();
@@ -345,6 +385,10 @@ void Game::update()
     else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
     {
         m_niveauCourant->update();   // countdown
+    }
+    else if (m_etatActuel == BOSS)
+    {
+        m_boss.update();   // countdown
     }
 }
 
@@ -447,6 +491,10 @@ void Game::render()
     else if (m_etatActuel == JEU && m_niveauCourant != nullptr)
     {
         m_niveauCourant->draw(m_window);
+    }
+    else if (m_etatActuel == BOSS)
+    {
+        m_boss.draw(m_window);
     }
     else if (m_etatActuel == PARAMETRES)
     {

@@ -1,0 +1,202 @@
+{
+  "boss": {
+    "langage": "Angular (TypeScript)",
+    "temps": 90,
+    "essais": 3,
+    "extraits": [
+      {
+        "id": 1,
+        "titre": "Orlando entre en scene",
+        "lignes": [
+          "@Component({ selector: 'app-orlando', template: 'Hi!' })",
+          "export class OrlandoComponent {",
+          "  speed = signal(250);",
+          "  coffees = signal(4);",
+          "  mood = computed(() => this.coffees() > 3 ? 'fast' : 'scary');",
+          "  type(code: string): string {",
+          "    if (code.includes('Copilot')) {",
+          "      return 'Nice try, Christine!';",
+          "    }",
+          "    this.speed.update(s => s + 10);",
+          "    return code + ';';",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 341
+      },
+      {
+        "id": 2,
+        "titre": "Le garde de la porte",
+        "lignes": [
+          "export const doorGuard: CanActivateFn = () => {",
+          "  const game = inject(GameService);",
+          "  const router = inject(Router);",
+          "  if (game.levels.every(level => level.done)) {",
+          "    console.log('Orlando is waiting for you...');",
+          "    return true;",
+          "  }",
+          "  alert('Come back when you can type!');",
+          "  return router.createUrlTree(['/levels']);",
+          "};"
+        ],
+        "nb_caracteres": 303
+      },
+      {
+        "id": 3,
+        "titre": "Le duel",
+        "lignes": [
+          "export class DuelComponent {",
+          "  player = { name: 'Christine', wpm: 60 };",
+          "  boss = { name: 'Orlando O.', wpm: 250 };",
+          "  winner = output<string>();",
+          "  fight(): void {",
+          "    const lucky = Math.random() > 0.99;",
+          "    if (this.player.wpm > this.boss.wpm || lucky) {",
+          "      this.winner.emit(this.player.name);",
+          "    } else {",
+          "      this.winner.emit('Orlando, as usual');",
+          "    }",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 327
+      },
+      {
+        "id": 4,
+        "titre": "La triche",
+        "lignes": [
+          "export class ExamComponent {",
+          "  grade = signal(20);",
+          "  check(student: Student): string {",
+          "    if (student.cheats || student.phone.isOn) {",
+          "      this.grade.set(0);",
+          "      return 'See you in August!';",
+          "    }",
+          "    if (student.neighbor.grade === this.grade()) {",
+          "      return 'What a coincidence...';",
+          "    }",
+          "    return this.grade() + ' / 20';",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 292
+      },
+      {
+        "id": 5,
+        "titre": "Le wifi de l'ecole",
+        "lignes": [
+          "export class SchoolWifiService {",
+          "  bars = signal(1);",
+          "  users = signal(800);",
+          "  connect(password: string): string {",
+          "    if (this.users() > 10) {",
+          "      return 'Please try again in 2035';",
+          "    }",
+          "    this.bars.update(b => b - 1);",
+          "    return 'Connected, no internet';",
+          "  }",
+          "  speed = () => this.bars() / this.users();",
+          "  backup = ['4G', 'the library', 'crying'];",
+          "}"
+        ],
+        "nb_caracteres": 320
+      },
+      {
+        "id": 6,
+        "titre": "La veille de la remise",
+        "lignes": [
+          "export class DeadlineService {",
+          "  hoursLeft = signal(3);",
+          "  coffees = signal(0);",
+          "  panic = computed(() => this.hoursLeft() < 5);",
+          "  start(): void {",
+          "    while (this.hoursLeft() > 0) {",
+          "      this.coffees.update(c => c + 2);",
+          "      this.hoursLeft.update(h => h - 1);",
+          "    }",
+          "    console.log('Sent at 21:59, I had plenty of time!');",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 294
+      },
+      {
+        "id": 7,
+        "titre": "Le git push du vendredi",
+        "lignes": [
+          "export class GitService {",
+          "  private http = inject(HttpClient);",
+          "  private branch = 'main'; // oops",
+          "  push(code: string): Observable<string> {",
+          "    return this.http.post<string>('/git/push', code).pipe(",
+          "      map(() => 'It works on my PC'),",
+          "      tap(() => console.log('Bye!')),",
+          "      catchError(() => of('It was not me!'))",
+          "    );",
+          "  }",
+          "  conflicts = () => Math.random() * 1000;",
+          "}"
+        ],
+        "nb_caracteres": 339
+      },
+      {
+        "id": 8,
+        "titre": "Le point-virgule perdu",
+        "lignes": [
+          "export class SemicolonComponent {",
+          "  hours = signal(0);",
+          "  suspects = ['the teacher', 'the cat', 'Windows'];",
+          "  search(line: number): string {",
+          "    this.hours.update(h => h + 1);",
+          "    if (this.hours() < 6) {",
+          "      return 'Not on line ' + line;",
+          "    }",
+          "    return 'Found it! It was on line 1';",
+          "  }",
+          "  blame = () => this.suspects[2]; // as always",
+          "}"
+        ],
+        "nb_caracteres": 306
+      },
+      {
+        "id": 9,
+        "titre": "Copilot",
+        "lignes": [
+          "@Pipe({ name: 'homework' })",
+          "export class HomeworkPipe implements PipeTransform {",
+          "  transform(code: string): string {",
+          "    if (code.includes('Sure! Here is your code')) {",
+          "      return '0 / 20, nice copy and paste';",
+          "    }",
+          "    if (code.includes('// I do not know why')) {",
+          "      return '12 / 20, at least you are honest';",
+          "    }",
+          "    return '15 / 20';",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 314
+      },
+      {
+        "id": 10,
+        "titre": "Le cours de 8h",
+        "lignes": [
+          "export class MorningClassComponent {",
+          "  alarms: number[] = [7, 8, 9, 10];",
+          "  awake = signal(false);",
+          "  wakeUp(): string {",
+          "    for (const alarm of this.alarms) {",
+          "      console.log(alarm + 'h: five more minutes');",
+          "    }",
+          "    if (!this.awake()) {",
+          "      return 'Sorry, the train was late!';",
+          "    }",
+          "    return 'Present { but asleep }';",
+          "  }",
+          "}"
+        ],
+        "nb_caracteres": 291
+      }
+    ]
+  }
+}

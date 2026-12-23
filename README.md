@@ -21,6 +21,7 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 - Popups and insects: click anywhere on them to make them disappear.
 - Enter: new text (when the text is finished or the time is over).
 - Esc: back one screen (level -> level selection -> menu -> quit).
+- Final boss: click on the door of the menu. Type the whole code without mistakes in 100 seconds, 3 attempts. Enter = next line, Esc = leave (costs an attempt).
 
 ## Constraints of each difficulty (they add up)
 

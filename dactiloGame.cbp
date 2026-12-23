@@ -54,6 +54,7 @@
 			<Add after='cmd /c xcopy /Y /D /Q &quot;$(PROJECT_DIR)SFML-2.5.1\bin\*.dll&quot; &quot;$(TARGET_OUTPUT_DIR)&quot;' />
 			<Add after='cmd /c xcopy /E /I /Y /D /Q &quot;$(PROJECT_DIR)assets&quot; &quot;$(TARGET_OUTPUT_DIR)assets&quot;' />
 		</ExtraCommands>
+		<Unit filename="include/BossScreen.h" />
 		<Unit filename="include/Game.h" />
 		<Unit filename="include/GameConfig.h" />
 		<Unit filename="include/IntroVideo.h" />
@@ -65,6 +66,7 @@
 		<Unit filename="include/pl_mpeg.h" />
 		<Unit filename="include/TextLoader.h" />
 		<Unit filename="include/TypingTest.h" />
+		<Unit filename="src/BossScreen.cpp" />
 		<Unit filename="src/Game.cpp" />
 		<Unit filename="src/IntroVideo.cpp" />
 		<Unit filename="src/NiveauScreen.cpp" />

@@ -18,6 +18,7 @@ endif()
 
 add_executable(dactiloGame
     src/main.cpp
+    src/BossScreen.cpp
     src/Game.cpp
     src/ParametresScreen.cpp
     src/IntroVideo.cpp
@@ -25,6 +26,7 @@ add_executable(dactiloGame
     src/PopupManager.cpp
     src/TypingTest.cpp
     src/TextLoader.cpp
+    include/BossScreen.h
     include/Game.h
     include/GameConfig.h
     include/Outils.h

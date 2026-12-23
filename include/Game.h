@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include <SFML/Graphics.hpp>
+#include "BossScreen.h"
 #include "GameConfig.h"
 #include "IntroVideo.h"
 #include "Niveau1Screen.h"
@@ -21,6 +22,9 @@ private:
     void traiterClic(const sf::Vector2f& souris);       // click in logical coordinates
     void traiterSelection(const sf::Vector2f& souris);  // clicks on the level selection screen
     void ouvrirNiveau(int numero);
+    bool areAllLevelsCompleted() const;                 // opens the door of the final boss
+    void openBoss();
+    void leaveBoss();
     void chargerReglement();
     void dessinerReglement();
     void terminerIntro();                               // stops the intro and goes to the menu
@@ -58,6 +62,7 @@ private:
     // Levels. Only level 1 exists for now (see Niveau1Screen.h to add the others).
     Niveau1Screen m_niveau1;
     NiveauScreen* m_niveauCourant;   // level being played (nullptr outside the JEU state)
+    BossScreen m_boss;
 };
 
 #endif

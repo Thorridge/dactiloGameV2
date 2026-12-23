@@ -9,7 +9,8 @@ enum Etat
     PARAMETRES,
     SELECTION_NIVEAU,
     REGLEMENT,
-    JEU
+    JEU,
+    BOSS   //Final fight, opened with the door of the menu
 };
 
 enum Difficulte
