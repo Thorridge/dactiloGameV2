@@ -28,6 +28,7 @@ void TypingTest::definirTexte(const std::string& texteUtf8, const sf::FloatRect&
     m_taille = taillePolice;
     m_cible = sf::String::fromUtf8(texteUtf8.begin(), texteUtf8.end());
     m_saisie.clear();
+    m_debutMot = 0;
 
     m_erreurs = 0;
     m_termine = false;
@@ -134,7 +135,7 @@ void TypingTest::handleEvent(const sf::Event& event)
 
     if (c == 8) // Backspace
     {
-        if (!m_saisie.isEmpty())
+        if (m_saisie.getSize() > m_debutMot)
         {
             m_saisie.erase(m_saisie.getSize() - 1);
         }
@@ -200,6 +201,34 @@ void TypingTest::reculerDeMots(int nombre)
     m_saisie = m_saisie.substring(0, position);
 }
 
+bool TypingTest::validerMot()
+{
+    const std::size_t fin = m_saisie.getSize();
+    if (fin <= m_debutMot || (!m_termine && m_cible[fin - 1] != ' '))
+    {
+        return false;
+    }
+
+    // Lock completed words so Backspace cannot score the same word twice.
+    const std::size_t debut = m_debutMot;
+    m_debutMot = fin;
+    bool contientLettre = false;
+    for (std::size_t i = debut; i < fin; ++i)
+    {
+        if (m_saisie[i] != m_cible[i])
+        {
+            return false;
+        }
+        const sf::Uint32 c = m_cible[i];
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+            (c >= '0' && c <= '9') || (c >= 0xC0 && c <= 0x2AF))
+        {
+            contientLettre = true;
+        }
+    }
+    return contientLettre;
+}
+
 void TypingTest::arreter()
 {
     if (!m_termine && !m_arrete)
@@ -215,9 +244,19 @@ float TypingTest::getHauteurTexte() const
     return limites.top + limites.height;
 }
 
-void TypingTest::draw(sf::RenderWindow& window) const
+void TypingTest::draw(sf::RenderWindow& window, bool premiereLigneSeule) const
 {
-    window.draw(m_texteAffiche);
+    if (premiereLigneSeule)
+    {
+        const sf::String& texte = m_texteAffiche.getString();
+        sf::Text apercu = m_texteAffiche;
+        apercu.setString(texte.substring(0, texte.find("\n")));
+        window.draw(apercu);
+    }
+    else
+    {
+        window.draw(m_texteAffiche);
+    }
 
     for (std::size_t i = 0; i < m_saisie.getSize(); ++i)
     {
