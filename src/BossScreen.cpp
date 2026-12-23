@@ -21,10 +21,16 @@ namespace
     const sf::FloatRect TITLE_BOX(215.f, 718.f, 1243.f, 44.f);    // result, first line
     const sf::FloatRect HELP_BOX(215.f, 766.f, 1243.f, 34.f);     // result, second line
 
+    // Panel with the rules. It leaves the first line of the code visible.
+    const sf::FloatRect RULES_BOX(245.f, 374.f, 1185.f, 262.f);
+    const float RULES_TITLE_HEIGHT = 50.f;
+
     const float MAX_FONT_SIZE = 30.f;
     const float MIN_FONT_SIZE = 14.f;
 
     const sf::Color BROWN(95, 50, 20);
+    const sf::Color PAPER(255, 233, 190);
+    const sf::Color GOLD(255, 195, 89);
     const sf::Color COLOR_TO_TYPE(125, 100, 75);
     const sf::Color COLOR_CORRECT(30, 130, 50);
     const sf::Color COLOR_WRONG(200, 40, 40);
@@ -320,7 +326,7 @@ void BossScreen::draw(sf::RenderWindow& window) const
 {
     window.draw(m_backgroundSprite);
 
-    // ceil: "90" is shown until one full second has passed
+    // ceil: "100" is shown until one full second has passed
     if (m_state == FIGHTING)
     {
         const int seconds = static_cast<int>(std::ceil(remainingTime()));
@@ -331,11 +337,25 @@ void BossScreen::draw(sf::RenderWindow& window) const
 
     drawCode(window);
     drawStatusBar(window);
+    if (isWaiting())
+    {
+        drawRules(window);
+    }
 }
 
 void BossScreen::drawCode(sf::RenderWindow& window) const
 {
-    window.draw(m_codeText);
+    if (isWaiting())
+    {
+        // The rules hide the code, except the first line
+        sf::Text firstLine = m_codeText;
+        firstLine.setString(m_target.substring(0, m_target.find("\n")));
+        window.draw(firstLine);
+    }
+    else
+    {
+        window.draw(m_codeText);
+    }
 
     // The typed letters are drawn again on top of the code, in green or in red
     sf::Text letter;
@@ -365,6 +385,49 @@ void BossScreen::drawCode(sf::RenderWindow& window) const
         cursor.setFillColor(BROWN);
         window.draw(cursor);
     }
+}
+
+void BossScreen::drawRules(sf::RenderWindow& window) const
+{
+    const auto drawFrame = [&](const sf::FloatRect& area, const sf::Color& color)
+    {
+        const sf::FloatRect box = toScreen(area, m_windowSize);
+        sf::RectangleShape frame(sf::Vector2f(box.width, box.height));
+        frame.setPosition(box.left, box.top);
+        frame.setFillColor(color);
+        frame.setOutlineColor(BROWN);
+        frame.setOutlineThickness(4.f);
+        window.draw(frame);
+    };
+    // One line of text, "y" = distance from the top of the panel
+    const auto drawLine = [&](const sf::String& text, float y, float size, bool bold, const sf::Color& color)
+    {
+        drawCentered(window, text, bold ? m_boldFont : m_font, size, color,
+                     sf::FloatRect(RULES_BOX.left, RULES_BOX.top + y, RULES_BOX.width, 30.f));
+    };
+
+    drawFrame(RULES_BOX, PAPER);
+    drawFrame(sf::FloatRect(RULES_BOX.left, RULES_BOX.top, RULES_BOX.width, RULES_TITLE_HEIGHT), GOLD);
+
+    drawLine(L"L'examen d'Orlando O.", 10.f, 30.f, true, BROWN);
+    drawLine(L"Tu as " + std::to_wstring(static_cast<int>(TIME_LIMIT))
+             + L" secondes pour recopier ce code sans aucune faute.", 66.f, 26.f, true, BROWN);
+    drawLine(L"Sinon, Orlando O. te fera repasser son examen !", 101.f, 26.f, false, BROWN);
+
+    // The threat depends on the number of attempts left
+    if (m_attemptsLeft == 1)
+    {
+        drawLine(L"Dernier essai ! Si tu rates, tu devras repasser tout le cours...", 136.f, 26.f, true, COLOR_WRONG);
+    }
+    else
+    {
+        drawLine(L"Il te reste " + std::to_wstring(m_attemptsLeft)
+                 + L" essais. Après, tu devras repasser tout le cours...", 136.f, 26.f, false, BROWN);
+    }
+
+    drawLine(L"Entrée : ligne suivante   -   Retour arrière : corriger   -   Échap : abandonner (1 essai perdu)",
+             177.f, 22.f, false, BROWN);
+    drawLine(L"Écris pour démarrer !", 217.f, 28.f, true, COLOR_CORRECT);
 }
 
 // Lower frame: mistakes + progress during the fight, then the result

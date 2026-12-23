@@ -10,6 +10,7 @@
 //
 // The player must type a piece of Angular code before the end of the countdown:
 //   - the code is picked at random in assets/boss.json
+//   - a panel explains the rules until the first letter is typed
 //   - Enter goes to the next line, the indentation is written automatically
 //   - a wrong letter is written in red and must be corrected with Backspace:
 //     the fight is won only when the whole code is correct
@@ -58,6 +59,7 @@ private:
 
     // Drawing
     void drawCode(sf::RenderWindow& window) const;
+    void drawRules(sf::RenderWindow& window) const;   // panel shown before the first letter
     void drawStatusBar(sf::RenderWindow& window) const;
     void drawCentered(sf::RenderWindow& window, const sf::String& text, const sf::Font& font,
                       float imageSize, const sf::Color& color, const sf::FloatRect& area) const;
@@ -76,6 +78,8 @@ private:
     sf::String m_typed;                  // what the player has typed so far
     std::vector<bool> m_isIndentation;   // true = space written automatically
     sf::Text m_codeText;                 // the whole code, also used to place each letter
+
+    bool isWaiting() const { return m_state == FIGHTING && !m_timerStarted; }
 
     State m_state;
     int m_attemptsLeft;
