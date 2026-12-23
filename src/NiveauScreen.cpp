@@ -1,6 +1,7 @@
 #include "NiveauScreen.h"
 #include "Outils.h"
 #include "TextLoader.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -9,6 +10,16 @@ namespace
 {
     // All the positions below were measured on the background image (1672 x 941).
     // They are converted automatically to the logical screen (see rectSurEcran).
+    const int OBJECTIF = 400;
+    const int POINTS_MOT = 3;
+    const float COMBO_MAX = 3.f;
+
+    std::string afficherNombre(float valeur)
+    {
+        const int entier = static_cast<int>(valeur);
+        return std::to_string(entier) + (valeur > entier ? ",5" : "");
+    }
+
     const float RETOUR_X = 731.f, RETOUR_Y = 106.f;                                       // top-left corner of the Retour button
     const float TEXTE_X = 250.f, TEXTE_Y = 342.f, TEXTE_L = 1175.f, TEXTE_H = 285.f;     // zone of the text to type (inside the big frame)
     const float TEMPS_X = 517.f, TEMPS_Y = 121.f, TEMPS_L = 173.f, TEMPS_H = 60.f;       // "Temps restant" field
@@ -43,8 +54,6 @@ NiveauScreen::NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u&
     , m_champScore(rectSurEcran(SCORE_X, SCORE_Y, SCORE_L, SCORE_H, windowSize))
     , m_dernierTexte(-1)
     , m_difficulte(MOYEN)
-    , m_score(0)
-    , m_combo(0)
     , m_typing(font)
     , m_popups(font, m_fontGras)
 {
@@ -146,20 +155,45 @@ void NiveauScreen::demarrer(Difficulte difficulte)
         m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
     }
 
-    // The score and the combo restart from zero with every new text.
-    // (Placeholder: when the real rules exist, decide here what must be kept.)
-    m_score = 0;
-    m_combo = 0;
+    m_score = 0.f;
+    m_combo = defiMoyen() ? 1.f : 0.f;
+    m_phase = defiMoyen() ? Phase::Attente : Phase::EnCours;
+    m_buzzer.stop();
 
     // Constraints of the difficulty (the hair is always there, see draw())
     m_typing.definirRecul(m_difficulte == DIFFICILE);
-    m_popups.demarrer(m_difficulte != FACILE, m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
+    m_popups.demarrer(!defiMoyen() && m_difficulte != FACILE, m_difficulte == DIFFICILE ? DELAI_POPUPS_DIFFICILE : 1.f);
 
     onDemarrage();
 }
 
+void NiveauScreen::terminerDefi(Phase resultat)
+{
+    m_phase = resultat;
+    m_typing.arreter();
+    m_popups.vider();
+    m_buzzer.stop();
+    if (resultat == Phase::Reussi)
+    {
+        onTermine();
+    }
+}
+
 void NiveauScreen::update()
 {
+    if (defiMoyen())
+    {
+        if (m_phase != Phase::EnCours)
+        {
+            return;
+        }
+        if (tempsRestant() <= 0.f)
+        {
+            terminerDefi(Phase::TempsEcoule);
+            return;
+        }
+    }
+
     // Time is up: freeze the typing. The player must press Enter to try again.
     if (!m_typing.estTermine() && !m_typing.estArrete() && tempsRestant() <= 0.f)
     {
@@ -178,6 +212,21 @@ void NiveauScreen::update()
 
 bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& window)
 {
+    if (defiMoyen())
+    {
+        if (m_phase == Phase::EnCours && tempsRestant() <= 0.f)
+        {
+            terminerDefi(Phase::TempsEcoule);
+            return false;
+        }
+        if (resultatVisible())
+        {
+            return event.type == sf::Event::MouseButtonPressed
+                && event.mouseButton.button == sf::Mouse::Left
+                && boutonChoix().contains(window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y}));
+        }
+    }
+
     // Click on "Retour": we tell Game, which changes the screen
     if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
     {
@@ -210,6 +259,34 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
     {
         m_buzzer.play();   // restarts from the beginning if it was already playing
     }
+    if (defiMoyen())
+    {
+        if (m_phase == Phase::Attente && m_typing.aCommence())
+        {
+            m_phase = Phase::EnCours;
+            m_popups.demarrer(true, 1.f);
+        }
+        if (m_typing.getErreurs() > erreursAvant)
+        {
+            m_combo = 1.f;
+        }
+        if (event.type == sf::Event::TextEntered && event.text.unicode >= 32
+            && event.text.unicode != 127 && m_typing.validerMot())
+        {
+            m_score += POINTS_MOT * m_combo;
+            m_combo = std::min(COMBO_MAX, m_combo + 0.5f);
+        }
+        // The last word can still win the challenge.
+        if (m_score >= OBJECTIF)
+        {
+            terminerDefi(Phase::Reussi);
+        }
+        else if (m_typing.estTermine())
+        {
+            terminerDefi(Phase::TexteEpuise);
+        }
+        return false;
+    }
     if (!etaitTermine && m_typing.estTermine())
     {
         onTermine();
@@ -221,14 +298,22 @@ bool NiveauScreen::handleEvent(const sf::Event& event, const sf::RenderWindow& w
 void NiveauScreen::draw(sf::RenderWindow& window) const
 {
     window.draw(m_fondSprite);
-    window.draw(m_retourSprite);
+    if (!resultatVisible())
+    {
+        window.draw(m_retourSprite);
+    }
 
     dessinerChamps(window);
-    m_typing.draw(window);
+    m_typing.draw(window, m_phase == Phase::Attente);
     dessinerBarreEtat(window);
 
     dessinerSpecifique(window);
 
+    if (defiMoyen() && m_phase != Phase::EnCours)
+    {
+        dessinerPanneau(window);
+        return;
+    }
     // Constraints, on top of everything
     window.draw(m_cheveuSprite);
     m_popups.draw(window);
@@ -275,9 +360,8 @@ void NiveauScreen::dessinerChamps(sf::RenderWindow& window) const
     int secondes = static_cast<int>(std::ceil(tempsRestant()));
     dessinerTexteDansChamp(window, std::to_string(secondes) + " s", m_champTemps);
 
-    // Placeholders: they only show m_combo and m_score (always 0 for now)
-    dessinerTexteDansChamp(window, std::to_string(m_combo), m_champCombo);
-    dessinerTexteDansChamp(window, std::to_string(m_score), m_champScore);
+    dessinerTexteDansChamp(window, (defiMoyen() ? "x" : "") + afficherNombre(m_combo), m_champCombo);
+    dessinerTexteDansChamp(window, afficherNombre(m_score), m_champScore);
 }
 
 // Writes a message centered horizontally in the lower frame
@@ -299,7 +383,7 @@ void NiveauScreen::dessinerMessageCentre(sf::RenderWindow& window, const sf::Str
 // Lower frame: errors + progress bar while playing, a message once the game is over
 void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
 {
-    if (m_typing.estTermine())
+    if (!defiMoyen() && m_typing.estTermine())
     {
         dessinerMessageCentre(window,
             sf::String(L"Bravo !   ")
@@ -311,7 +395,7 @@ void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
         return;
     }
 
-    if (m_typing.estArrete())
+    if (!defiMoyen() && m_typing.estArrete())
     {
         dessinerMessageCentre(window, L"Temps écoulé !", m_fontGras, 34.f, sf::Color(200, 40, 40), 722.f);
         dessinerMessageCentre(window, L"Entrée : réessayer   -   Échap : retour à la sélection",
@@ -338,8 +422,71 @@ void NiveauScreen::dessinerBarreEtat(sf::RenderWindow& window) const
     fond.setOutlineColor(COULEUR_BRUN);
     window.draw(fond);
 
-    sf::RectangleShape rempli(sf::Vector2f(zone.width * m_typing.getProgression(), zone.height));
+    const float progression = defiMoyen() ? std::min(1.f, m_score / OBJECTIF) : m_typing.getProgression();
+    sf::RectangleShape rempli(sf::Vector2f(zone.width * progression, zone.height));
     rempli.setPosition(zone.left, zone.top);
     rempli.setFillColor(sf::Color(90, 160, 90));
     window.draw(rempli);
+}
+
+sf::FloatRect NiveauScreen::boutonChoix() const
+{
+    return rectSurEcran(600.f, 551.f, 472.f, 64.f, m_windowSize);
+}
+
+void NiveauScreen::dessinerPanneau(sf::RenderWindow& window) const
+{
+    const sf::Color encre(72, 36, 20);
+    const sf::Color orClair(255, 195, 89);
+    const sf::Color papier(255, 233, 190);
+    const auto cadre = [&](sf::FloatRect zone, sf::Color couleur, float bord)
+    {
+        sf::RectangleShape forme({zone.width, zone.height});
+        forme.setPosition(zone.left, zone.top);
+        forme.setFillColor(couleur);
+        forme.setOutlineColor(encre);
+        forme.setOutlineThickness(bord);
+        window.draw(forme);
+    };
+    const auto boite = [&](float x, float y, float l, float h, sf::Color couleur, float bord)
+    {
+        cadre(rectSurEcran(x, y, l, h, m_windowSize), couleur, bord);
+    };
+    const auto ligne = [&](const sf::String& texte, float y, float tailleTexte, bool gras)
+    {
+        dessinerMessageCentre(window, texte, gras ? m_fontGras : m_font,
+                              tailleTexte, encre, y);
+    };
+
+    if (m_phase == Phase::Attente)
+    {
+        // Leave the first line of the passage and the HUD visible.
+        boite(245, 406, 1185, 226, papier, 4);
+        boite(245, 406, 1185, 50, orClair, 3);
+        ligne(L"Niveau 1 - Moyen", 410, 30, true);
+        ligne(sf::String(L"Objectif : ") + std::to_string(OBJECTIF)
+              + L" points      |      Temps : " + afficherNombre(tempsLimite()) + L" s", 468, 26, true);
+        ligne(L"Recopie le texte en français. Clique sur les fenêtres et les insectes pour les chasser.", 508, 23, false);
+        ligne(L"3 pts par mot  •  Combo +0,5 jusqu’à x3  •  Erreur : buzzer et retour à x1", 543, 23, false);
+        ligne(L"Atteins l’objectif avant la fin du texte ou du temps. Écris pour démarrer !", 586, 25, true);
+        return;
+    }
+
+    const bool victoire = m_phase == Phase::Reussi;
+    boite(0, 0, 1672, 941, sf::Color(30, 13, 5, 155), 0);
+    boite(413, 291, 846, 359, papier, 5);
+    boite(413, 291, 846, 82, victoire ? sf::Color(173, 219, 139) : sf::Color(255, 163, 126), 4);
+    ligne(victoire ? L"Niveau réussi !" : L"Niveau perdu", 308, 38, true);
+    if (victoire)
+    {
+        ligne(L"Bravo, tu as atteint l’objectif !", 405, 29, false);
+    }
+    else
+    {
+        ligne(m_phase == Phase::TempsEcoule ? L"Le temps s’est écoulé."
+              : L"Fin du texte. Objectif non atteint.", 405, 29, false);
+    }
+    ligne(sf::String(L"Score : ") + afficherNombre(m_score) + " / " + std::to_string(OBJECTIF), 465, 34, true);
+    cadre(boutonChoix(), orClair, 3);
+    ligne(L"Retour au choix du niveau", 564, 27, true);
 }

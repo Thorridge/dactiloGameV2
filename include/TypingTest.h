@@ -33,10 +33,14 @@ public:
     // To be called for every SFML event: handles the typed keys.
     void handleEvent(const sf::Event& event);
 
-    void draw(sf::RenderWindow& window) const;
+    void draw(sf::RenderWindow& window, bool premiereLigneSeule = false) const;
 
     // Stops the test (typing is ignored from now on). Used when the time runs out.
     void arreter();
+
+    bool aCommence() const { return m_chronoLance; }
+    // Called after a printable character in word-scoring mode only.
+    bool validerMot();
 
     bool  estTermine() const { return m_termine; }   // last letter reached (errors are counted)
     bool  estArrete() const { return m_arrete; }     // stopped by arreter()
@@ -61,6 +65,7 @@ private:
     sf::Text m_texteAffiche;          // the whole text, in gray
     std::vector<sf::Text> m_lettres;  // one letter = one sf::Text, repainted green/red once typed
 
+    std::size_t m_debutMot = 0;
     int m_erreurs;
     bool m_termine;
     bool m_arrete;

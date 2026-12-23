@@ -19,8 +19,7 @@
 //   - a "Retour" button (assets/images/bouton_retour.png) to go back to level selection
 //   - a text to type, picked at random in assets/textes.json among the texts of THIS level
 //   - a countdown in the "Temps restant" box (the level ends when it reaches 0)
-//   - the "Combo actuel" and "Score actuel" boxes: PLACEHOLDERS for now. They show
-//     m_combo / m_score, which nobody changes yet (see definirCombo / definirScore).
+//   - Niveau 1 Moyen: a timed score challenge with a start and result panel
 //   - in the lower frame: the errors and a progress bar, then the result at the end
 //   - the constraints of the difficulty, which add up (see demarrer()):
 //       FACILE    : a hair on the screen, all the time
@@ -65,7 +64,7 @@ protected:
     // ---- Extension points: override them in a special level ----
 
     // Time limit of the level, in seconds. Shown in the "Temps restant" box.
-    virtual float tempsLimite() const { return 240.f; }
+    virtual float tempsLimite() const { return defiMoyen() ? 90.f : 240.f; }
 
     // Called at the start of every game (after the text has been chosen).
     virtual void onDemarrage() {}
@@ -76,11 +75,6 @@ protected:
     // To draw an extra element (decor, lives...). Drawn last.
     virtual void dessinerSpecifique(sf::RenderWindow& window) const { (void)window; }
 
-    // ---- Score and combo: ONLY the display exists, no game logic yet ----
-    // When the rules are decided, a level (or this class) calls these to update the boxes.
-    void definirScore(int score) { m_score = score; }
-    void definirCombo(int combo) { m_combo = combo; }
-
     // Read access for special levels
     int numero() const { return m_numero; }
     const TypingTest& typing() const { return m_typing; }
@@ -88,6 +82,13 @@ protected:
     sf::Vector2f positionSurEcran(float x, float y) const; // position measured on the image -> screen
 
 private:
+    enum class Phase { Attente, EnCours, Reussi, TexteEpuise, TempsEcoule };
+    bool defiMoyen() const { return m_numero == 1 && m_difficulte == MOYEN; }
+    bool resultatVisible() const { return m_phase != Phase::Attente && m_phase != Phase::EnCours; }
+    void terminerDefi(Phase resultat);
+    void dessinerPanneau(sf::RenderWindow& window) const;
+    sf::FloatRect boutonChoix() const;
+
     void dessinerChamps(sf::RenderWindow& window) const;      // time / combo / score boxes
     void dessinerTexteDansChamp(sf::RenderWindow& window, const std::string& valeur,
                                 const sf::FloatRect& champ) const;
@@ -122,8 +123,9 @@ private:
     int m_dernierTexte;
     Difficulte m_difficulte;
 
-    int m_score;   // placeholder, always 0 for now
-    int m_combo;   // placeholder, always 0 for now
+    Phase m_phase = Phase::Attente;
+    float m_score = 0.f;
+    float m_combo = 1.f;
 
     TypingTest m_typing;
     PopupManager m_popups;
