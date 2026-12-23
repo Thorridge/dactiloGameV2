@@ -43,6 +43,9 @@ public:
     bool isWon() const { return m_state == WON; }
     bool isGameOver() const { return m_state == GAME_OVER; }   // no attempt left
 
+    // True when the next fight is the first of a series (all the attempts are available)
+    bool isNewSeries() const;
+
 private:
     enum State { FIGHTING, WON, LOST, GAME_OVER };
 

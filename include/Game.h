@@ -31,11 +31,14 @@ private:
     std::array<int, NB_DIFFICULTES> m_reussis{};
     int m_bookPileClicks = 0;                           // see BOOK_PILE in Game.cpp
     void dessinerProgression();
-    void openBoss();
+    void openBoss();                                    // plays Orlando's video first, if needed
+    void startBossFight();
     void leaveBoss();
     void chargerReglement();
     void dessinerReglement();
-    void terminerIntro();                               // stops the intro and goes to the menu
+    bool videoEnCours() const { return m_etatActuel == INTRO || m_etatActuel == VIDEO_BOSS; }
+    IntroVideo& videoCourante() { return m_etatActuel == VIDEO_BOSS ? m_videoBoss : m_intro; }
+    void terminerVideo();                               // intro -> menu, Orlando's video -> boss fight
     void update();
     void render();
 
@@ -65,6 +68,9 @@ private:
     sf::FloatRect m_boutonRetour;
 
     IntroVideo m_intro;
+    IntroVideo m_videoBoss;
+    bool m_videoBossChargee = false;                    // false = no file: the fight starts directly
+    bool m_ignorerTexte = false;                        // the key that skips the video must not be typed in the fight
     ParametresScreen m_parametresScreen;
 
     // The five levels (see Niveau1Screen.h to add one more)

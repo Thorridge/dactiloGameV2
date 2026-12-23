@@ -15,7 +15,7 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 
 ## Controls
 
-- Intro video at startup: Space, Enter, Esc or the "Passer" button skip it.
+- Videos (intro at startup, Orlando before the final boss): Space, Enter, Esc or the "Passer" button skip them.
 - Mouse: buttons of the menu, the settings and the level selection.
 - Typing screen: type the text shown. Green letter = correct, red letter = mistake, Backspace corrects.
 - Popups and insects: click anywhere on them to make them disappear.
@@ -36,7 +36,7 @@ The delays, sizes and messages of the popups are at the top of `src/PopupManager
 ```
 src/       C++ sources (main, Game, IntroVideo, ParametresScreen, NiveauScreen, PopupManager, TypingTest, TextLoader)
 include/   headers (+ nlohmann/json.hpp and pl_mpeg.h, two third-party single-header libraries)
-assets/    images/ (backgrounds, Retour button, volume images, popUps/), fonts/, sounds/, video/ (intro.mpg + intro.ogg), textes.json
+assets/    images/ (backgrounds, Retour button, volume images, popUps/), fonts/, sounds/, video/ (intro and boss, .mpg + .ogg), textes.json
 SFML-2.5.1/  SFML (include, lib, DLLs)
 ```
 
@@ -46,7 +46,7 @@ SFML-2.5.1/  SFML (include, lib, DLLs)
 - `NiveauScreen`: base class of every level (background, Retour button, time / combo / score
   boxes, text, status bar). `Niveau1Screen.h` is the template to copy for the next levels
   (the steps are written at the top of that file).
-- `IntroVideo`: plays the intro (picture from `intro.mpg` decoded by pl_mpeg, sound from `intro.ogg`
+- `IntroVideo`: plays the intro and the boss video (picture from the `.mpg` decoded by pl_mpeg, sound from the `.ogg`
   played by `sf::Music`; the picture follows the sound to stay in sync). SFML has no video support.
 - `TypingTest`: the typing engine (colors, errors, timer), shared by all levels.
 - `PopupManager`: the popups and the insects that hide the text.

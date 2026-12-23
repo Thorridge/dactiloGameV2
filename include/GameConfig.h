@@ -10,6 +10,7 @@ enum Etat
     SELECTION_NIVEAU,
     REGLEMENT,
     JEU,
+    VIDEO_BOSS,   // Orlando's video, shown before the final fight
     BOSS   //Final fight, opened with the door of the menu
 };
 

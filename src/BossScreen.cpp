@@ -129,6 +129,11 @@ bool BossScreen::loadCodes(const std::string& path)
     return true;
 }
 
+bool BossScreen::isNewSeries() const
+{
+    return isWon() || isGameOver() || m_attemptsLeft == MAX_ATTEMPTS;
+}
+
 void BossScreen::start()
 {
     // The previous series is over (won or lost): the player gets all the attempts back.

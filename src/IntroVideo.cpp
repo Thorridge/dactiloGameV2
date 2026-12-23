@@ -124,8 +124,10 @@ void IntroVideo::demarrer(float volume)
         return;
     }
 
+    plm_rewind(m_plm);   // the video can be played several times
     m_tempsImageSuivante = 0.0;
     m_finie = false;
+    m_survol = false;
     m_son.setVolume(volume);
     m_son.play();
 }

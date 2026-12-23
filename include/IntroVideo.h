@@ -8,7 +8,7 @@
 // Declared in pl_mpeg.h, which is only included in IntroVideo.cpp.
 struct plm_t;
 
-// Plays the intro video: the picture comes from an .mpg file (decoded by pl_mpeg)
+// Plays a full-screen video (the intro, or Orlando's video before the boss): the picture comes from an .mpg file (decoded by pl_mpeg)
 // and the sound from an .ogg file (played by sf::Music). The picture follows the
 // time of the music so that the voice and the video stay synchronized.
 class IntroVideo

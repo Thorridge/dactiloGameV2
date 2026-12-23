@@ -146,6 +146,9 @@ bool Game::init()
         m_etatActuel = MENU;
     }
 
+    // Same for Orlando's video: without it, the boss fight starts directly.
+    m_videoBossChargee = m_videoBoss.charger("assets/video/boss.mpg", "assets/video/boss.ogg", TAILLE_VUE, m_font);
+
     return true;
 }
 
@@ -183,9 +186,9 @@ void Game::processEvents()
         {
             adapterVue();
         }
-        else if (m_etatActuel == INTRO)
+        else if (videoEnCours())
         {
-            // Escape, Space, Enter or a click on the "Passer" button skip the intro.
+            // Escape, Space, Enter or a click on the "Passer" button skip the video.
             const bool touchePasser = event.type == sf::Event::KeyPressed &&
                 (event.key.code == sf::Keyboard::Escape ||
                  event.key.code == sf::Keyboard::Space ||
@@ -194,23 +197,34 @@ void Game::processEvents()
             if (event.type == sf::Event::MouseMoved)
             {
                 const sf::Vector2i pixel(event.mouseMove.x, event.mouseMove.y);
-                m_intro.survoler(m_window.mapPixelToCoords(pixel));   // hover effect on the button
+                videoCourante().survoler(m_window.mapPixelToCoords(pixel));   // hover effect on the button
             }
             else if (event.type == sf::Event::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
             {
                 const sf::Vector2i pixel(event.mouseButton.x, event.mouseButton.y);
-                if (m_intro.clicSurPasser(m_window.mapPixelToCoords(pixel)))
+                if (videoCourante().clicSurPasser(m_window.mapPixelToCoords(pixel)))
                 {
-                    terminerIntro();
+                    terminerVideo();
                 }
             }
             else if (touchePasser)
             {
-                terminerIntro();
+                m_ignorerTexte = true;
+                terminerVideo();
             }
+        }
+        else if (m_etatActuel == BOSS && m_ignorerTexte && event.type == sf::Event::TextEntered)
+        {
+            // Character of the Space or Enter key that has just skipped the video
+            m_ignorerTexte = false;
         }
         else if (m_etatActuel == BOSS)
         {
+            if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
+            {
+                m_ignorerTexte = false;
+            }
+
             // The boss handles Escape itself: leaving the fight costs an attempt
             if (m_boss.handleEvent(event))
             {
@@ -389,6 +403,19 @@ bool Game::areAllLevelsCompleted() const
 
 void Game::openBoss()
 {
+    // Orlando announces three attempts: his video is only shown before the first one.
+    if (m_videoBossChargee && m_boss.isNewSeries())
+    {
+        m_videoBoss.demarrer(static_cast<float>(m_config.volumeApplique));
+        m_etatActuel = VIDEO_BOSS;
+        return;
+    }
+
+    startBossFight();
+}
+
+void Game::startBossFight()
+{
     m_boss.start();
     m_etatActuel = BOSS;
 }
@@ -446,20 +473,27 @@ void Game::dessinerProgression()
     }
 }
 
-void Game::terminerIntro()
+void Game::terminerVideo()
 {
-    m_intro.arreter();
-    m_etatActuel = MENU;
+    videoCourante().arreter();
+    if (m_etatActuel == VIDEO_BOSS)
+    {
+        startBossFight();
+    }
+    else
+    {
+        m_etatActuel = MENU;
+    }
 }
 
 void Game::update()
 {
-    if (m_etatActuel == INTRO)
+    if (videoEnCours())
     {
-        m_intro.update();   // decodes the frames matching the sound position
-        if (m_intro.estFinie())
+        videoCourante().update();   // decodes the frames matching the sound position
+        if (videoCourante().estFinie())
         {
-            terminerIntro();
+            terminerVideo();
         }
     }
     else if (m_etatActuel == PARAMETRES)
@@ -556,9 +590,9 @@ void Game::render()
 {
     m_window.clear(sf::Color::Black);   // the black bars around the view stay black
 
-    if (m_etatActuel == INTRO)
+    if (videoEnCours())
     {
-        m_intro.draw(m_window);
+        videoCourante().draw(m_window);
     }
     else if (m_etatActuel == MENU)
     {
