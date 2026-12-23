@@ -11,7 +11,9 @@ namespace
 {
     // Door on the right of the menu (logical coordinates): entrance of the final boss
     const sf::FloatRect BOSS_DOOR(1450.f, 170.f, 235.f, 520.f);
-    const sf::FloatRect LIVRE_JAUNE(1866.f, 630.f, 54.f, 136.f);
+
+    // Shortcut for the presentation: 3 clicks on the pile of books open the final boss
+    const sf::FloatRect BOOK_PILE(1062.f, 722.f, 240.f, 166.f);
 
     const sf::FloatRect BOUTON_REGLES(1483.f, 106.f, 228.f, 89.f);
     // Coordinates in the original 1448 x 1086 artwork.
@@ -35,7 +37,7 @@ namespace
 Game::Game()
     : m_window(sf::VideoMode::getDesktopMode(), "Dactylo Speed Simulator", sf::Style::Fullscreen)
     , m_etatActuel(INTRO)   // the game starts with the intro video
-    , m_difficulte(MOYEN)
+    , m_difficulte(FACILE)
     , m_numeroNiveau(0)
     // Menu buttons (logical coordinates)
     , m_boutonJouer(783.f, 250.f, 330.f, 95.f)
@@ -261,19 +263,19 @@ void Game::traiterClic(const sf::Vector2f& souris)
 {
     if (m_etatActuel == MENU)
     {
-        if (LIVRE_JAUNE.contains(souris))
+        if (BOOK_PILE.contains(souris))
         {
-            if (++m_clicsLivre == 3)
+            if (++m_bookPileClicks == 3)
             {
-                m_modeDemo = true;
-                m_clicsLivre = 0;
+                m_bookPileClicks = 0;
+                openBoss();
             }
             return;
         }
-        m_clicsLivre = 0;
+        m_bookPileClicks = 0;
         if (m_boutonJouer.contains(souris))
         {
-            m_difficulte = MOYEN;
+            m_difficulte = FACILE;
             m_numeroNiveau = 0;
             m_etatActuel = SELECTION_NIVEAU;
         }
@@ -285,7 +287,7 @@ void Game::traiterClic(const sf::Vector2f& souris)
         {
             m_window.close();
         }
-        else if (BOSS_DOOR.contains(souris) && bossAccessible())
+        else if (BOSS_DOOR.contains(souris) && areAllLevelsCompleted())
         {
             openBoss();
         }
@@ -348,7 +350,7 @@ void Game::traiterSelection(const sf::Vector2f& souris)
 // The difficulty (m_difficulte) chooses the texts and the constraints (see NiveauScreen.h).
 void Game::ouvrirNiveau(int numero)
 {
-    if (!m_modeDemo && numero > m_reussis[m_difficulte] + 1)
+    if (numero > m_reussis[m_difficulte] + 1)
     {
         return;
     }
@@ -423,7 +425,7 @@ void Game::dessinerProgression()
     if (m_etatActuel == MENU)
     {
         const int total = m_reussis[FACILE] + m_reussis[MOYEN] + m_reussis[DIFFICILE];
-        if (bossAccessible())
+        if (areAllLevelsCompleted())
             badge(1568, 632, 224, L"Boss final", vert);
         else
             badge(1568, 632, 224, sf::String("Boss : ") + std::to_string(total) + " / 15", sable);
@@ -435,9 +437,7 @@ void Game::dessinerProgression()
         const auto& zone = CASES_NIVEAUX[i];
         const float x = zone.left + zone.width / 2.f;
         const float y = zone.top + zone.height - 25.f;
-        if (m_modeDemo)
-            badge(x, y, 168, L"Jouer", orClair);
-        else if (static_cast<int>(i) < faits)
+        if (static_cast<int>(i) < faits)
             badge(x, y, 168, L"Réussi", vert);
         else if (static_cast<int>(i) == faits)
             badge(x, y, 168, L"Jouer", orClair);

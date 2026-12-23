@@ -29,9 +29,7 @@ private:
     void ouvrirNiveau(int numero);
     bool areAllLevelsCompleted() const;                 // opens the door of the final boss
     std::array<int, NB_DIFFICULTES> m_reussis{};
-    int m_clicsLivre = 0;
-    bool m_modeDemo = false;
-    bool bossAccessible() const { return m_modeDemo || areAllLevelsCompleted(); }
+    int m_bookPileClicks = 0;                           // see BOOK_PILE in Game.cpp
     void dessinerProgression();
     void openBoss();
     void leaveBoss();
