@@ -13,7 +13,8 @@ namespace
     // Door on the right of the menu (logical coordinates): entrance of the final boss
     const sf::FloatRect BOSS_DOOR(1450.f, 170.f, 235.f, 520.f);
 
-    // Shortcut for the presentation: 3 clicks on the pile of books open the final boss
+    // Shortcut for the presentation: 3 clicks on the pile of books unlock the 15 levels
+    // and the door of the final boss (nothing is started: the player chooses where to go)
     const sf::FloatRect BOOK_PILE(1062.f, 722.f, 240.f, 166.f);
 
     const sf::FloatRect BOUTON_REGLES(1483.f, 106.f, 228.f, 89.f);
@@ -283,7 +284,7 @@ void Game::traiterClic(const sf::Vector2f& souris)
             if (++m_bookPileClicks == 3)
             {
                 m_bookPileClicks = 0;
-                openBoss();
+                unlockEverything();
             }
             return;
         }
@@ -403,6 +404,11 @@ bool Game::areAllLevelsCompleted() const
 {
     return std::all_of(m_reussis.begin(), m_reussis.end(),
         [](int n) { return n == static_cast<int>(CASES_NIVEAUX.size()); });
+}
+
+void Game::unlockEverything()
+{
+    m_reussis.fill(static_cast<int>(CASES_NIVEAUX.size()));
 }
 
 void Game::openBoss()

@@ -21,7 +21,7 @@ in the CMake profile. `assets/` and the DLLs are copied next to the executable a
 - Popups and insects: click anywhere on them to make them disappear.
 - Start typing to dismiss the rules and start the clock. Use the result button to return to level selection.
 - Esc: back one screen (level -> level selection -> menu -> quit).
-- Final boss: after all 15 victories, click on the door of the menu. Type the whole code without mistakes in 100 seconds, 3 attempts. Enter = next line, Esc = leave (costs an attempt).
+- Final boss: after all 15 victories, click on the door of the menu (it never starts by itself). For the presentation, 3 clicks on the pile of books of the menu unlock the 15 levels and the door. Type the whole code without mistakes in 100 seconds, 3 attempts. Enter = next line, Esc = leave (costs an attempt).
 
 ## Constraints of each difficulty
 

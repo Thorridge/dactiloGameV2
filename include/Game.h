@@ -31,6 +31,7 @@ private:
     std::array<int, NB_DIFFICULTES> m_reussis{};
     int m_bookPileClicks = 0;                           // see BOOK_PILE in Game.cpp
     void dessinerProgression();
+    void unlockEverything();                            // shortcut of the presentation, see BOOK_PILE
     void openBoss();                                    // plays Orlando's video first, if needed
     void startBossFight();
     void leaveBoss();
