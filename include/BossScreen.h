@@ -30,7 +30,7 @@ public:
     bool loadResources();
 
     // To be called every time the player enters the boss room: starts a new fight.
-    void start();
+    void start(float textScale);
 
     // To be called every frame: watches the countdown.
     void update();
@@ -84,6 +84,7 @@ private:
 
     bool isWaiting() const { return m_state == FIGHTING && !m_timerStarted; }
 
+    float m_textScale = 1.f;
     State m_state;
     int m_attemptsLeft;
     bool m_timerStarted;                 // the countdown starts at the first typed letter

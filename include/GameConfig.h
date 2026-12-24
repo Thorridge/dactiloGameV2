@@ -47,6 +47,24 @@ struct GameConfig
     {
     }
 
+    static unsigned int taillePolice(int choix)
+    {
+        if (choix == PETITE) return 27;
+        if (choix == GRANDE) return 41;
+        return 34;
+    }
+
+    float facteurTexte() const
+    {
+        return static_cast<float>(taillePolice(tailleAppliquee)) / taillePolice(GRANDE);
+    }
+
+    void annulerModifications()
+    {
+        volume = volumeApplique;
+        tailleTexte = tailleAppliquee;
+    }
+
     void appliquer()
     {
         volumeApplique = volume;

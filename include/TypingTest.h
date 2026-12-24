@@ -44,11 +44,11 @@ public:
 
     bool  estTermine() const { return m_termine; }   // last letter reached (errors are counted)
     bool  estArrete() const { return m_arrete; }     // stopped by arreter()
+    unsigned int taillePolice() const { return m_taille; }
     int   getErreurs() const { return m_erreurs; }
     float getTemps() const;           // seconds (the timer starts at the 1st letter)
     float getProgression() const;     // from 0.0 (nothing typed) to 1.0 (complete text)
     float getMotsParMinute() const;   // 1 word = 5 characters (usual convention)
-    float getHauteurTexte() const;    // height in pixels of the wrapped text (to check it fits)
 
 private:
     void retournerALaLigne(const sf::FloatRect& zone);
@@ -58,6 +58,8 @@ private:
 
     const sf::Font& m_font;
     unsigned int m_taille;
+    std::vector<std::size_t> m_debutsLignes;
+    std::size_t m_lignesVisibles = 1;
 
     sf::String m_cible;   // the text to type
     sf::String m_saisie;  // what the player has typed so far

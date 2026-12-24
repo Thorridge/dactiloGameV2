@@ -297,6 +297,7 @@ void Game::traiterClic(const sf::Vector2f& souris)
         }
         else if (m_boutonParametres.contains(souris))
         {
+            m_parametresScreen.ouvrir(m_config);
             m_etatActuel = PARAMETRES;
         }
         else if (m_boutonQuitter.contains(souris))
@@ -396,7 +397,7 @@ void Game::ouvrirNiveau(int numero)
     // Introspection: the static type of the pointer is NiveauScreen, but typeid gives the
     // real class of the object at run time (it works because NiveauScreen is polymorphic).
     std::cout << "Level opened: " << typeid(*m_niveauCourant).name() << std::endl;
-    m_niveauCourant->demarrer(m_difficulte);   // picks a new text
+    m_niveauCourant->demarrer(m_difficulte, m_config);   // picks a new text
     m_etatActuel = JEU;
 }
 
@@ -426,7 +427,7 @@ void Game::openBoss()
 
 void Game::startBossFight()
 {
-    m_boss.start();
+    m_boss.start(m_config.facteurTexte());
     m_etatActuel = BOSS;
 }
 

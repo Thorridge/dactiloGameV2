@@ -25,6 +25,18 @@ inline sf::FloatRect rectSurEcran(float x, float y, float largeur, float hauteur
     return sf::FloatRect(x * echelleX, y * echelleY, largeur * echelleX, hauteur * echelleY);
 }
 
+// Center a rule inside its row. The same font size is used as in the typing area.
+inline void dessinerRegle(sf::RenderTarget& cible, const sf::String& contenu, const sf::Font& police,
+                          unsigned int taille, sf::Color couleur, const sf::FloatRect& zone)
+{
+    sf::Text texte(contenu, police, taille);
+    texte.setFillColor(couleur);
+    const auto limites = texte.getLocalBounds();
+    texte.setOrigin(limites.left + limites.width / 2.f, limites.top + limites.height / 2.f);
+    texte.setPosition(zone.left + zone.width / 2.f, zone.top + zone.height / 2.f);
+    cible.draw(texte);
+}
+
 // SFML has no rounded rectangle: we build it point by point (8 points per corner).
 inline sf::ConvexShape formeRectArrondi(const sf::FloatRect& zone, float rayon)
 {

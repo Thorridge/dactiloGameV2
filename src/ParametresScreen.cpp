@@ -9,7 +9,7 @@ ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2f& tai
     , m_tailleVue(tailleVue)
     // Clickable zones (logical 1920 x 1080 coordinates)
     , m_boutonMenu(228.f, 102.f, 240.f, 90.f)
-    , m_boutonAppliquer(1458.f, 102.f, 240.f, 90.f)
+    , m_boutonAppliquer(1454.f, 103.f, 255.f, 89.f)
     , m_volumeMoins(470.f, 385.f, 170.f, 110.f)
     , m_volumePlus(1310.f, 385.f, 170.f, 110.f)
     , m_zoneVolume(660.f, 385.f, 620.f, 110.f)
@@ -18,7 +18,6 @@ ParametresScreen::ParametresScreen(const sf::Font& font, const sf::Vector2f& tai
     , m_zoneTexte(660.f, 625.f, 620.f, 110.f)
 {
     m_texteTaille.setFont(m_font);
-    m_texteTaille.setCharacterSize(55);
     m_texteTaille.setFillColor(sf::Color::Black);
 }
 
@@ -54,6 +53,13 @@ bool ParametresScreen::chargerRessources()
     return true;
 }
 
+void ParametresScreen::ouvrir(GameConfig& config)
+{
+    config.annulerModifications();
+    m_confirmation = false;
+    update(config);
+}
+
 bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& config)
 {
     // Back to the menu: Game switches screen when we return true
@@ -65,7 +71,8 @@ bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& confi
     if (m_boutonAppliquer.contains(souris))
     {
         config.appliquer();
-        std::cout << "PARAMETRES APPLIQUES" << std::endl;
+        m_chronoConfirmation.restart();
+        m_confirmation = true;
     }
     else if (m_volumeMoins.contains(souris) && config.volume > 20)
     {
@@ -89,6 +96,12 @@ bool ParametresScreen::traiterClic(const sf::Vector2f& souris, GameConfig& confi
 
 void ParametresScreen::update(const GameConfig& config)
 {
+    if (m_confirmation && (m_chronoConfirmation.getElapsedTime().asSeconds() >= 2.f ||
+        config.tailleTexte != config.tailleAppliquee || config.volume != config.volumeApplique))
+    {
+        m_confirmation = false;
+    }
+
     // Text size label, centered in its zone
     if (config.tailleTexte == PETITE)
     {
@@ -103,6 +116,7 @@ void ParametresScreen::update(const GameConfig& config)
         m_texteTaille.setString("GRANDE");
     }
 
+    m_texteTaille.setCharacterSize(GameConfig::taillePolice(config.tailleTexte));
     const sf::FloatRect limites = m_texteTaille.getLocalBounds();
     m_texteTaille.setOrigin(
         limites.left + limites.width / 2.f,
@@ -148,4 +162,27 @@ void ParametresScreen::draw(sf::RenderWindow& window) const
     window.draw(m_bgSprite);
     window.draw(m_volumeSprite);
     window.draw(m_texteTaille);
+
+    const sf::Vector2f centre(m_tailleVue.x / 2.f, 844.f);
+    sf::Text message(L"Voici un exemple de texte à recopier.", m_font, m_texteTaille.getCharacterSize());
+    message.setFillColor(sf::Color(84, 40, 18));
+    if (m_confirmation)
+    {
+        sf::RectangleShape panneau({590.f, 98.f});
+        panneau.setOrigin(295.f, 49.f);
+        panneau.setPosition(centre);
+        panneau.setFillColor(sf::Color(66, 39, 24));
+        panneau.setOutlineColor(sf::Color(236, 165, 66));
+        panneau.setOutlineThickness(5.f);
+        window.draw(panneau);
+
+        message.setString(L"Paramètres appliqués");
+        message.setCharacterSize(42);
+        message.setStyle(sf::Text::Bold);
+        message.setFillColor(sf::Color(255, 237, 193));
+    }
+    const auto cadre = message.getLocalBounds();
+    message.setOrigin(cadre.left + cadre.width / 2.f, cadre.top + cadre.height / 2.f);
+    message.setPosition(centre);
+    window.draw(message);
 }

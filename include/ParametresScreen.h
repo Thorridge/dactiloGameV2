@@ -11,6 +11,7 @@ class ParametresScreen
 public:
     ParametresScreen(const sf::Font& font, const sf::Vector2f& tailleVue);
     bool chargerRessources();
+    void ouvrir(GameConfig& config);
 
     // Handles a click (already converted to logical coordinates).
     // Returns true when the player clicked on the "Menu" button.
@@ -28,6 +29,8 @@ private:
     sf::Texture m_volumeTextures[7]; // 20, 30, 40, 50, 60, 70, 80
     sf::Sprite m_volumeSprite;
     sf::Text m_texteTaille;
+    sf::Clock m_chronoConfirmation;
+    bool m_confirmation = false;
 
     sf::FloatRect m_boutonMenu;
     sf::FloatRect m_boutonAppliquer;

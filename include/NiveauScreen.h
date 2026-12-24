@@ -47,7 +47,7 @@ public:
     bool chargerRessources();
 
     // To be called every time the player ENTERS the level: picks a new text.
-    void demarrer(Difficulte difficulte);
+    void demarrer(Difficulte difficulte, const GameConfig& config);
 
 
     // To be called every frame: watches the countdown and moves the popups.

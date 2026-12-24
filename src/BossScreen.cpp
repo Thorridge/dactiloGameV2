@@ -1,4 +1,5 @@
 #include "BossScreen.h"
+#include "GameConfig.h"
 #include "Outils.h"
 #include <nlohmann/json.hpp>
 #include <cmath>
@@ -25,7 +26,7 @@ namespace
     const sf::FloatRect RULES_BOX(245.f, 374.f, 1185.f, 262.f);
     const float RULES_TITLE_HEIGHT = 50.f;
 
-    const float MAX_FONT_SIZE = 30.f;
+    const float BASE_FONT_SIZE = 30.f;
     const float MIN_FONT_SIZE = 14.f;
 
     const sf::Color BROWN(95, 50, 20);
@@ -134,8 +135,9 @@ bool BossScreen::isNewSeries() const
     return isWon() || isGameOver() || m_attemptsLeft == MAX_ATTEMPTS;
 }
 
-void BossScreen::start()
+void BossScreen::start(float textScale)
 {
+    m_textScale = textScale;
     // The previous series is over (won or lost): the player gets all the attempts back.
     // Otherwise the attempts already lost stay lost, even after leaving the room.
     if (m_state == WON || m_state == GAME_OVER)
@@ -181,14 +183,14 @@ void BossScreen::pickCode()
     }
     writeIndentation();
 
-    // Biggest font size for which all the lines fit in the frame
+    // Fit the largest setting first, then scale down for the two smaller sizes.
     const sf::FloatRect box = toScreen(CODE_BOX, m_windowSize);
     m_codeText.setFont(m_font);
     m_codeText.setString(m_target);
     m_codeText.setFillColor(COLOR_TO_TYPE);
     m_codeText.setPosition(box.left, box.top);
 
-    float size = MAX_FONT_SIZE;
+    float size = BASE_FONT_SIZE * 1.2f;
     m_codeText.setCharacterSize(fontSize(size));
     while (size > MIN_FONT_SIZE
            && (m_codeText.getLocalBounds().top + m_codeText.getLocalBounds().height > box.height
@@ -197,6 +199,7 @@ void BossScreen::pickCode()
         size -= 1.f;
         m_codeText.setCharacterSize(fontSize(size));
     }
+    m_codeText.setCharacterSize(fontSize(size * m_textScale));
 }
 
 void BossScreen::loseAttempt()
@@ -252,7 +255,7 @@ bool BossScreen::handleEvent(const sf::Event& event)
         {
             return true;   // won or game over: back to the menu
         }
-        start();           // next attempt
+        start(m_textScale);   // next attempt
     }
 
     return false;
@@ -404,35 +407,26 @@ void BossScreen::drawRules(sf::RenderWindow& window) const
         frame.setOutlineThickness(4.f);
         window.draw(frame);
     };
-    // One line of text, "y" = distance from the top of the panel
-    const auto drawLine = [&](const sf::String& text, float y, float size, bool bold, const sf::Color& color)
+    const unsigned int size = static_cast<unsigned int>(std::round(GameConfig::taillePolice(GRANDE) * m_textScale));
+    const auto drawLine = [&](int row, const sf::String& text, bool bold, sf::Color color)
     {
-        drawCentered(window, text, bold ? m_boldFont : m_font, size, color,
-                     sf::FloatRect(RULES_BOX.left, RULES_BOX.top + y, RULES_BOX.width, 30.f));
+        const sf::FloatRect area(RULES_BOX.left, RULES_BOX.top + RULES_TITLE_HEIGHT + 5.f + row * 41.f,
+                                 RULES_BOX.width, 41.f);
+        dessinerRegle(window, text, bold ? m_boldFont : m_font, size, color, toScreen(area, m_windowSize));
     };
 
     drawFrame(RULES_BOX, PAPER);
-    drawFrame(sf::FloatRect(RULES_BOX.left, RULES_BOX.top, RULES_BOX.width, RULES_TITLE_HEIGHT), GOLD);
-
-    drawLine(L"L'examen d'Orlando O.", 10.f, 30.f, true, BROWN);
-    drawLine(L"Tu as " + std::to_wstring(static_cast<int>(TIME_LIMIT))
-             + L" secondes pour recopier ce code sans aucune faute.", 66.f, 26.f, true, BROWN);
-    drawLine(L"Sinon, Orlando O. te fera repasser son examen !", 101.f, 26.f, false, BROWN);
-
-    // The threat depends on the number of attempts left
-    if (m_attemptsLeft == 1)
-    {
-        drawLine(L"Dernier essai ! Si tu rates, tu devras repasser tout le cours...", 136.f, 26.f, true, COLOR_WRONG);
-    }
-    else
-    {
-        drawLine(L"Il te reste " + std::to_wstring(m_attemptsLeft)
-                 + L" essais. Après, tu devras repasser tout le cours...", 136.f, 26.f, false, BROWN);
-    }
-
-    drawLine(L"Entrée : ligne suivante   -   Retour arrière : corriger   -   Échap : abandonner (1 essai perdu)",
-             177.f, 22.f, false, BROWN);
-    drawLine(L"Écris pour démarrer !", 217.f, 28.f, true, COLOR_CORRECT);
+    const sf::FloatRect title(RULES_BOX.left, RULES_BOX.top, RULES_BOX.width, RULES_TITLE_HEIGHT);
+    drawFrame(title, GOLD);
+    dessinerRegle(window, L"L'examen d'Orlando O.", m_boldFont, size + 4, BROWN, toScreen(title, m_windowSize));
+    drawLine(0, L"Recopie le code sans faute en " + std::to_wstring(static_cast<int>(TIME_LIMIT))
+             + L" secondes.", true, BROWN);
+    const bool last = m_attemptsLeft == 1;
+    const std::wstring attempts = last ? L"Dernier essai !" : std::to_wstring(m_attemptsLeft) + L" essais restants.";
+    drawLine(1, attempts + L" Après, tu devras repasser tout le cours.", last, last ? COLOR_WRONG : BROWN);
+    drawLine(2, L"Entrée : ligne suivante     |     Retour arrière : corriger", false, BROWN);
+    drawLine(3, L"Échap : abandonner et perdre un essai.", false, BROWN);
+    drawLine(4, L"Écris pour démarrer !", true, COLOR_CORRECT);
 }
 
 // Lower frame: mistakes + progress during the fight, then the result

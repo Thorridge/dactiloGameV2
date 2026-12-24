@@ -39,8 +39,6 @@ namespace
 
     const sf::Color COULEUR_BRUN(95, 50, 20);
 
-    const float TAILLE_TEXTE_MAX = 38.f;   // font size (image pixels) tried first for the text
-    const float TAILLE_TEXTE_MIN = 18.f;   // we never go below this
 }
 
 NiveauScreen::NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u& windowSize)
@@ -127,7 +125,7 @@ bool NiveauScreen::chargerRessources()
         && chargerTextes("assets/textes.json", "difficile", m_textes[DIFFICILE]);
 }
 
-void NiveauScreen::demarrer(Difficulte difficulte)
+void NiveauScreen::demarrer(Difficulte difficulte, const GameConfig& config)
 {
     m_difficulte = difficulte;
     const std::vector<std::string>& textes = m_textes[m_difficulte];
@@ -145,15 +143,8 @@ void NiveauScreen::demarrer(Difficulte difficulte)
     } while (textes.size() > 1 && index == m_dernierTexte);
     m_dernierTexte = index;
 
-    // Try the biggest font first; if the wrapped text is taller than the frame,
-    // make the font smaller until it fits (a long text must never leave the frame).
-    float tailleImage = TAILLE_TEXTE_MAX;
-    m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
-    while (m_typing.getHauteurTexte() > m_zoneTexte.height && tailleImage > TAILLE_TEXTE_MIN)
-    {
-        tailleImage -= 2.f;
-        m_typing.definirTexte(textes[index], m_zoneTexte, taille(tailleImage));
-    }
+    m_buzzer.setVolume(static_cast<float>(config.volumeApplique));
+    m_typing.definirTexte(textes[index], m_zoneTexte, GameConfig::taillePolice(config.tailleAppliquee));
 
     m_score = 0.f;
     m_combo = 1.f;
@@ -396,22 +387,38 @@ void NiveauScreen::dessinerPanneau(sf::RenderWindow& window) const
 
     if (m_phase == Phase::Attente)
     {
-        // Leave the first line of the passage and the HUD visible.
-        boite(245, 406, 1185, 226, papier, 4);
-        boite(245, 406, 1185, 50, orClair, 3);
+        // Below the first line of the passage and above the progress bar.
+        const unsigned int police = m_typing.taillePolice();
+        const float pas = (police + 9.f) / (m_windowSize.y / float(TAILLE_IMAGE_FOND.y));
+        const float haut = 402.f;
+        const float titre = pas + 10.f;
+        boite(245, haut, 1185, titre + 4 * pas + 14, papier, 4);
+        boite(245, haut, 1185, titre, orClair, 3);
+
         const char* noms[] = {"Facile", "Moyen", "Difficile"};
-        const wchar_t* regles[] = {
+        const wchar_t* langues[] = {
             L"Anglais. Un cheveu gêne la lecture.",
-            L"Français. Clique sur les fenêtres et les insectes. Une erreur déclenche le buzzer.",
-            L"Latin. Cheveu, fenêtres et insectes. À chaque erreur, buzzer et recul de 2 mots."
+            L"Français. Clique sur les fenêtres et les insectes.",
+            L"Latin. Attention au cheveu, aux fenêtres et aux insectes."
         };
-        ligne(sf::String("Niveau ") + std::to_string(m_numero) + " - " + noms[m_difficulte], 410, 30, true);
-        ligne(sf::String(L"Objectif : ") + std::to_string(OBJECTIF)
-              + L" points      |      Temps : " + afficherNombre(tempsLimite()) + L" s", 468, 26, true);
-        ligne(regles[m_difficulte], 508, 22, false);
-        ligne(sf::String(std::to_string(POINTS_MOT)) + L" pts par mot  •  Combo +0,5 jusqu’à x"
-              + afficherNombre(COMBO_MAX) + L"  •  Erreur : retour à x1", 543, 23, false);
-        ligne(L"Atteins l’objectif avant la fin du texte ou du temps. Écris pour démarrer !", 586, 25, true);
+        const wchar_t* erreurs[] = {
+            L"Une erreur remet le combo à x1.",
+            L"Une erreur déclenche le buzzer et remet le combo à x1.",
+            L"Erreur : buzzer, recul de 2 mots et combo à x1."
+        };
+        dessinerRegle(window, sf::String("Niveau ") + std::to_string(m_numero) + " - " + noms[m_difficulte]
+                      + L"    |    Objectif : " + std::to_string(OBJECTIF) + L" points    |    " + afficherNombre(tempsLimite()) + L" s",
+                      m_fontGras, police + 4, encre, rectSurEcran(245, haut, 1185, titre, m_windowSize));
+        const auto regle = [&](int rang, const sf::String& contenu, bool gras)
+        {
+            dessinerRegle(window, contenu, gras ? m_fontGras : m_font, police, encre,
+                          rectSurEcran(245, haut + titre + 7 + rang * pas, 1185, pas, m_windowSize));
+        };
+        regle(0, langues[m_difficulte], false);
+        regle(1, sf::String(std::to_string(POINTS_MOT)) + L" points par mot. Combo +0,5 jusqu'à x"
+              + afficherNombre(COMBO_MAX) + L".", false);
+        regle(2, erreurs[m_difficulte], false);
+        regle(3, L"Écris pour démarrer ! Bats le chrono avant la fin du texte.", true);
         return;
     }
 
