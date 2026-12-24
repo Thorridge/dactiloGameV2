@@ -1,4 +1,4 @@
-#include "ParametresScreen.h"
+#include "SettingsScreen.h"
 #include <algorithm>
 #include <iostream>
 #include <sstream>

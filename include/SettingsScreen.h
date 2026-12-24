@@ -5,7 +5,7 @@
 #include "GameConfig.h"
 
 // Settings screen: volume and text size.
-// All rectangles are expressed in the logical 1920 x 1080 coordinates (see Outils.h).
+// All rectangles are expressed in the logical 1920 x 1080 coordinates (see ScreenUtils.h).
 class SettingsScreen
 {
 public:

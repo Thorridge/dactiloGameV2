@@ -1,5 +1,5 @@
 #include "Game.h"
-#include "Outils.h"
+#include "ScreenUtils.h"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -22,7 +22,7 @@ namespace
     const sf::FloatRect RULES_BACK_BUTTON(540.f, 882.f, 366.f, 122.f);
 
     // Clickable zones of the level selection screen (logical 1920 x 1080 coordinates,
-    // see VIEW_SIZE in Outils.h): the two arrows that change the difficulty, then the
+    // see VIEW_SIZE in ScreenUtils.h): the two arrows that change the difficulty, then the
     // five level boxes (box number i opens level i + 1).
     const sf::FloatRect LEFT_ARROW(247.f, 556.f, 98.f, 151.f);
     const sf::FloatRect RIGHT_ARROW(1594.f, 556.f, 97.f, 151.f);
@@ -363,8 +363,8 @@ void Game::handleLevelSelection(const sf::Vector2f& mousePosition)
     }
 }
 
-// Starts level "levelNumber". To add a level, add a case here (see Niveau1Screen.h).
-// The difficulty (m_difficulty) chooses the texts and the constraints (see NiveauScreen.h).
+// Starts level "levelNumber". To add a level, add a case here (see Level1Screen.h).
+// The difficulty (m_difficulty) chooses the texts and the constraints (see LevelScreen.h).
 void Game::openLevel(int levelNumber)
 {
     if (levelNumber > m_completedLevels[m_difficulty] + 1)

@@ -1,7 +1,7 @@
 #ifndef LEVEL2SCREEN_H
 #define LEVEL2SCREEN_H
 
-#include "NiveauScreen.h"
+#include "LevelScreen.h"
 
 // Level 2 uses the shared timing and scoring rules from LevelScreen.
 class Level2Screen : public LevelScreen

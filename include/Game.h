@@ -6,12 +6,12 @@
 #include "BossScreen.h"
 #include "GameConfig.h"
 #include "IntroVideo.h"
-#include "Niveau1Screen.h"
-#include "Niveau2Screen.h"
-#include "Niveau3Screen.h"
-#include "Niveau4Screen.h"
-#include "Niveau5Screen.h"
-#include "ParametresScreen.h"
+#include "Level1Screen.h"
+#include "Level2Screen.h"
+#include "Level3Screen.h"
+#include "Level4Screen.h"
+#include "Level5Screen.h"
+#include "SettingsScreen.h"
 
 // The game: owns the window and switches between the screens (see enum GameState).
 class Game
@@ -74,7 +74,7 @@ private:
     bool m_ignoreTextInput = false;                        // the key that skips the video must not be typed in the fight
     SettingsScreen m_settingsScreen;
 
-    // The five levels (see Niveau1Screen.h to add one more)
+    // The five levels (see Level1Screen.h to add one more)
     Level1Screen m_level1;
     Level2Screen m_level2;
     Level3Screen m_level3;

@@ -1,5 +1,5 @@
-#include "NiveauScreen.h"
-#include "Outils.h"
+#include "LevelScreen.h"
+#include "ScreenUtils.h"
 #include "TextLoader.h"
 #include <algorithm>
 #include <cmath>

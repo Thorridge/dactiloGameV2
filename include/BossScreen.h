@@ -19,7 +19,7 @@
 //
 // It does not inherit from LevelScreen: the boss has none of the constraints of the
 // levels (hair, popups, buzzer, going back) and its text has several lines.
-// All the positions were measured on fond_boss_final.png (see screenRect in Outils.h).
+// All the positions were measured on fond_boss_final.png (see screenRect in ScreenUtils.h).
 // =============================================================================
 class BossScreen
 {

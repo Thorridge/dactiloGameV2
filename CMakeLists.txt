@@ -20,25 +20,25 @@ add_executable(dactiloGame
     src/main.cpp
     src/BossScreen.cpp
     src/Game.cpp
-    src/ParametresScreen.cpp
+    src/SettingsScreen.cpp
     src/IntroVideo.cpp
-    src/NiveauScreen.cpp
+    src/LevelScreen.cpp
     src/PopupManager.cpp
     src/TypingTest.cpp
     src/TextLoader.cpp
     include/BossScreen.h
     include/Game.h
     include/GameConfig.h
-    include/Outils.h
-    include/ParametresScreen.h
+    include/ScreenUtils.h
+    include/SettingsScreen.h
     include/IntroVideo.h
     include/pl_mpeg.h
-    include/NiveauScreen.h
-    include/Niveau1Screen.h
-    include/Niveau2Screen.h
-    include/Niveau3Screen.h
-    include/Niveau4Screen.h
-    include/Niveau5Screen.h
+    include/LevelScreen.h
+    include/Level1Screen.h
+    include/Level2Screen.h
+    include/Level3Screen.h
+    include/Level4Screen.h
+    include/Level5Screen.h
     include/PopupManager.h
     include/TypingTest.h
     include/TextLoader.h

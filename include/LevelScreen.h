@@ -27,10 +27,10 @@
 //       HARD : all constraints, and a mistake sends the player two words back
 //
 // All of this is already done here. To create a new level we rewrite nothing: we copy
-// Niveau1Screen.h (see that file) and add texts in the JSON. The particularities of a
+// Level1Screen.h (see that file) and add texts in the JSON. The particularities of a
 // level go into the "extension points" (virtual methods) of the protected section.
 //
-// Coordinates: the screen is the logical 1920 x 1080 view (see Outils.h). The positions
+// Coordinates: the screen is the logical 1920 x 1080 view (see ScreenUtils.h). The positions
 // of the boxes were measured on the 1672 x 941 background image and converted with
 // screenRect().
 // =============================================================================

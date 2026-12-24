@@ -12,7 +12,7 @@
 //   - they are all removed when the game ends or restarts
 //
 // The sizes, the delays and the messages are at the top of PopupManager.cpp.
-// All the positions are in logical coordinates (see VIEW_SIZE in Outils.h).
+// All the positions are in logical coordinates (see VIEW_SIZE in ScreenUtils.h).
 // =============================================================================
 class PopupManager
 {
