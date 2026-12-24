@@ -17,9 +17,9 @@
 //   - leaving the fight with Escape counts as a lost attempt
 //   - when there is no attempt left, the player must restart the whole game
 //
-// It does not inherit from NiveauScreen: the boss has none of the constraints of the
+// It does not inherit from LevelScreen: the boss has none of the constraints of the
 // levels (hair, popups, buzzer, going back) and its text has several lines.
-// All the positions were measured on fond_boss_final.png (see rectSurEcran in Outils.h).
+// All the positions were measured on fond_boss_final.png (see screenRect in Outils.h).
 // =============================================================================
 class BossScreen
 {

@@ -4,15 +4,9 @@
 #include <string>
 #include <vector>
 
-// Reads assets/textes.json and keeps only the texts of the requested difficulty.
-// "difficulte" is the key used in the file: "facile", "moyen" or "difficile".
-//
-// Expected file format:
-//   { "facile": { "extraits": [ { "id": 1, "texte": "..." }, ... ] },
-//     "moyen": { ... }, "difficile": { ... } }
-//
+// Load typing passages for the requested difficulty using the original JSON keys.
 // Returns false (and prints the reason in the console) if the file is missing,
 // malformed, or contains no text for this difficulty.
-bool chargerTextes(const std::string& chemin, const std::string& difficulte, std::vector<std::string>& textes);
+bool loadTexts(const std::string& path, const std::string& difficulty, std::vector<std::string>& texts);
 
 #endif

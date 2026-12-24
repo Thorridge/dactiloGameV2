@@ -42,7 +42,7 @@ namespace
 
     sf::FloatRect toScreen(const sf::FloatRect& box, const sf::Vector2u& windowSize)
     {
-        return rectSurEcran(box.left, box.top, box.width, box.height, windowSize);
+        return screenRect(box.left, box.top, box.width, box.height, windowSize);
     }
 }
 
@@ -59,7 +59,7 @@ bool BossScreen::loadResources()
 {
     if (!m_backgroundTexture.loadFromFile("assets/images/fond_boss_final.png"))
     {
-        std::cout << "Impossible de charger fond_boss_final.png" << std::endl;
+        std::cout << "Could not load fond_boss_final.png" << std::endl;
         return false;
     }
     m_backgroundSprite.setTexture(m_backgroundTexture);
@@ -70,7 +70,7 @@ bool BossScreen::loadResources()
 
     if (!m_boldFont.loadFromFile("assets/fonts/arialbd.ttf"))
     {
-        std::cout << "Impossible de charger arialbd.ttf" << std::endl;
+        std::cout << "Could not load arialbd.ttf" << std::endl;
         return false;
     }
 
@@ -78,7 +78,7 @@ bool BossScreen::loadResources()
 }
 
 // Expected file format:
-//   { "boss": { "extraits": [ { "lignes": [ "line 1", "  line 2" ] }, ... ] } }
+// Each boss entry contains an array of code lines.
 bool BossScreen::loadCodes(const std::string& path)
 {
     m_codes.clear();
@@ -86,7 +86,7 @@ bool BossScreen::loadCodes(const std::string& path)
     std::ifstream file(path);
     if (!file)
     {
-        std::cout << "Impossible d'ouvrir " << path << std::endl;
+        std::cout << "Could not open " << path << std::endl;
         return false;
     }
 
@@ -95,7 +95,7 @@ bool BossScreen::loadCodes(const std::string& path)
     if (data.is_discarded() || !data.is_object() || !data.contains("boss")
         || !data["boss"].is_object() || !data["boss"].contains("extraits"))
     {
-        std::cout << "Fichier JSON invalide : " << path << std::endl;
+        std::cout << "Invalid JSON file: " << path << std::endl;
         return false;
     }
 
@@ -124,7 +124,7 @@ bool BossScreen::loadCodes(const std::string& path)
 
     if (m_codes.empty())
     {
-        std::cout << "Aucun code pour le boss dans " << path << std::endl;
+        std::cout << "No boss code found in " << path << std::endl;
         return false;
     }
     return true;
@@ -407,18 +407,18 @@ void BossScreen::drawRules(sf::RenderWindow& window) const
         frame.setOutlineThickness(4.f);
         window.draw(frame);
     };
-    const unsigned int size = static_cast<unsigned int>(std::round(GameConfig::taillePolice(GRANDE) * m_textScale));
+    const unsigned int size = static_cast<unsigned int>(std::round(GameConfig::fontSize(LARGE) * m_textScale));
     const auto drawLine = [&](int row, const sf::String& text, bool bold, sf::Color color)
     {
         const sf::FloatRect area(RULES_BOX.left, RULES_BOX.top + RULES_TITLE_HEIGHT + 5.f + row * 41.f,
                                  RULES_BOX.width, 41.f);
-        dessinerRegle(window, text, bold ? m_boldFont : m_font, size, color, toScreen(area, m_windowSize));
+        drawRuleText(window, text, bold ? m_boldFont : m_font, size, color, toScreen(area, m_windowSize));
     };
 
     drawFrame(RULES_BOX, PAPER);
     const sf::FloatRect title(RULES_BOX.left, RULES_BOX.top, RULES_BOX.width, RULES_TITLE_HEIGHT);
     drawFrame(title, GOLD);
-    dessinerRegle(window, L"L'examen d'Orlando O.", m_boldFont, size + 4, BROWN, toScreen(title, m_windowSize));
+    drawRuleText(window, L"L'examen d'Orlando O.", m_boldFont, size + 4, BROWN, toScreen(title, m_windowSize));
     drawLine(0, L"Recopie le code sans faute en " + std::to_wstring(static_cast<int>(TIME_LIMIT))
              + L" secondes.", true, BROWN);
     const bool last = m_attemptsLeft == 1;
@@ -485,5 +485,5 @@ void BossScreen::drawCentered(sf::RenderWindow& window, const sf::String& text, 
 
 unsigned int BossScreen::fontSize(float imageSize) const
 {
-    return static_cast<unsigned int>(imageSize * m_windowSize.y / static_cast<float>(TAILLE_IMAGE_FOND.y));
+    return static_cast<unsigned int>(imageSize * m_windowSize.y / static_cast<float>(BACKGROUND_SIZE.y));
 }

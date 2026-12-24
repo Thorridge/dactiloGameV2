@@ -12,68 +12,68 @@
 //   - they are all removed when the game ends or restarts
 //
 // The sizes, the delays and the messages are at the top of PopupManager.cpp.
-// All the positions are in logical coordinates (see TAILLE_VUE in Outils.h).
+// All the positions are in logical coordinates (see VIEW_SIZE in Outils.h).
 // =============================================================================
 class PopupManager
 {
 public:
-    PopupManager(const sf::Font& font, const sf::Font& fontGras);
+    PopupManager(const sf::Font& font, const sf::Font& boldFont);
 
     // Loads the images of assets/images/popUps/. A missing image is reported in the
     // console, but the game stays playable.
-    void chargerRessources();
+    void loadResources();
 
-    // To be called at the start of every game. "actif" = false: nothing ever appears.
-    // "facteurDelai" > 1 makes the distractions rarer.
-    void demarrer(bool actif, float facteurDelai);
+    // To be called at the start of every game. "active" = false: nothing ever appears.
+    // "delayFactor" > 1 makes the distractions rarer.
+    void start(bool active, float delayFactor);
 
-    // To be called every frame. "temps" = seconds since the first typed letter.
-    void update(float temps);
+    // To be called every frame. "elapsedTime" = seconds since the first typed letter.
+    void update(float elapsedTime);
 
     // Removes everything at once (end of the game).
-    void vider();
+    void clear();
 
     // Returns true if the click closed something.
-    bool traiterClic(const sf::Vector2f& souris);
+    bool handleClick(const sf::Vector2f& mousePosition);
 
     void draw(sf::RenderWindow& window) const;
 
 private:
-    enum { NB_ICONES = 4, NB_INSECTES = 2 };
+    enum { ICON_COUNT = 4, INSECT_COUNT = 2 };
 
-    enum EtatInsecte { ABSENT, ARRIVE, POSE, FUITE };
+    enum InsectState { ABSENT, APPROACHING, LANDED, FLEEING };
 
     struct Popup
     {
         int message;             // index in the list of messages
-        sf::FloatRect zone;      // clickable rectangle = the whole window
+        sf::FloatRect area;      // clickable rectangle = the whole window
     };
 
-    void ajouterPopup();
-    void ajouterInsecte();
-    void deplacerInsecte(float dt);
-    void dessinerPopup(sf::RenderWindow& window, const Popup& popup) const;
-    bool messageAffiche(int message) const;
+    void addPopup();
+    void addInsect();
+    void moveInsect(float dt);
+    void drawPopup(sf::RenderWindow& window, const Popup& popup) const;
+    bool isMessageVisible(int message) const;
 
     const sf::Font& m_font;
-    const sf::Font& m_fontGras;
+    const sf::Font& m_boldFont;
 
-    sf::Texture m_icones[NB_ICONES];
-    sf::Texture m_insectes[NB_INSECTES];
-    std::vector<int> m_insectesCharges;   // indexes of the insects whose image was found
+    sf::Texture m_icons[ICON_COUNT];
+    sf::Texture m_insects[INSECT_COUNT];
+    std::vector<int> m_loadedInsects;   // indexes of the insects whose image was found
 
-    bool m_actif;
-    float m_facteurDelai;
-    float m_prochainPopup;     // time (see update) of the next popup
-    float m_prochainInsecte;   // same thing for the next insect
+    bool m_active;
+    float m_delayFactor;
+    float m_nextPopupTime;     // time (see update) of the next popup
+    float m_nextInsectTime;   // same thing for the next insect
 
     std::vector<Popup> m_popups;   // the last one is drawn on top
 
-    EtatInsecte m_etatInsecte;     // only one insect at a time
-    sf::Sprite m_insecte;
-    sf::Vector2f m_cibleInsecte;   // where it lands
-    float m_ageInsecte;            // seconds since it appeared (used to animate it)
-    sf::Clock m_horloge;           // time between two frames
+    InsectState m_insectState;     // only one insect at a time
+    sf::Sprite m_insect;
+    sf::Vector2f m_insectTarget;   // where it lands
+    float m_insectAge;            // seconds since it appeared (used to animate it)
+    sf::Clock m_clock;           // time between two frames
 };
 
 #endif

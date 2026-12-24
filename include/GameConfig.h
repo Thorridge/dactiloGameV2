@@ -2,73 +2,73 @@
 #define GAMECONFIG_H
 
 // The screens of the game (the state machine of Game)
-enum Etat
+enum GameState
 {
     INTRO,   // intro video, shown at startup
     MENU,
-    PARAMETRES,
-    SELECTION_NIVEAU,
-    REGLEMENT,
-    JEU,
-    VIDEO_BOSS,   // Orlando's video, shown before the final fight
+    SETTINGS,
+    LEVEL_SELECTION,
+    RULES,
+    PLAYING,
+    BOSS_VIDEO,   // Orlando's video, shown before the final fight
     BOSS   //Final fight, opened with the door of the menu
 };
 
-enum Difficulte
+enum Difficulty
 {
-    FACILE,
-    MOYEN,
-    DIFFICILE,
-    NB_DIFFICULTES
+    EASY,
+    MEDIUM,
+    HARD,
+    DIFFICULTY_COUNT
 };
 
-enum TailleTexte
+enum TextSize
 {
-    PETITE = 0,
-    MOYENNE = 1,
-    GRANDE = 2
+    SMALL = 0,
+    NORMAL = 1,
+    LARGE = 2
 };
 
 // Settings chosen in the settings screen.
-// "volume" / "tailleTexte" are the values being edited; the "...Applique" ones
-// are the values validated with the "Appliquer" button (the ones the game should use).
+// "volume" / "textSize" are the values being edited; the "applied..." ones
+// are the values validated with the "Apply" button (the ones the game should use).
 struct GameConfig
 {
     int volume;
-    int tailleTexte;
-    int volumeApplique;
-    int tailleAppliquee;
+    int textSize;
+    int appliedVolume;
+    int appliedTextSize;
 
     GameConfig()
         : volume(50)
-        , tailleTexte(MOYENNE)
-        , volumeApplique(50)
-        , tailleAppliquee(MOYENNE)
+        , textSize(NORMAL)
+        , appliedVolume(50)
+        , appliedTextSize(NORMAL)
     {
     }
 
-    static unsigned int taillePolice(int choix)
+    static unsigned int fontSize(int choice)
     {
-        if (choix == PETITE) return 27;
-        if (choix == GRANDE) return 41;
+        if (choice == SMALL) return 27;
+        if (choice == LARGE) return 41;
         return 34;
     }
 
-    float facteurTexte() const
+    float textScale() const
     {
-        return static_cast<float>(taillePolice(tailleAppliquee)) / taillePolice(GRANDE);
+        return static_cast<float>(fontSize(appliedTextSize)) / fontSize(LARGE);
     }
 
-    void annulerModifications()
+    void discardChanges()
     {
-        volume = volumeApplique;
-        tailleTexte = tailleAppliquee;
+        volume = appliedVolume;
+        textSize = appliedTextSize;
     }
 
-    void appliquer()
+    void apply()
     {
-        volumeApplique = volume;
-        tailleAppliquee = tailleTexte;
+        appliedVolume = volume;
+        appliedTextSize = textSize;
     }
 };
 

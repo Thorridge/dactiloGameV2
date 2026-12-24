@@ -3,310 +3,310 @@
 
 namespace
 {
-    const sf::Color COULEUR_A_TAPER(125, 100, 75);   // letters not typed yet
-    const sf::Color COULEUR_BONNE(30, 130, 50);      // correct letter
-    const sf::Color COULEUR_FAUSSE(200, 40, 40);     // wrong letter
-    const sf::Color COULEUR_CURSEUR(110, 60, 30);
-    const int MOTS_RECUL = 2;         // number of words lost after a mistake
-    const float DUREE_PAUSE = 0.5f;   // seconds during which the keyboard is ignored after a mistake
+    const sf::Color COLOR_TO_TYPE(125, 100, 75);   // letters not typed yet
+    const sf::Color COLOR_CORRECT(30, 130, 50);      // correct letter
+    const sf::Color COLOR_WRONG(200, 40, 40);     // wrong letter
+    const sf::Color CURSOR_COLOR(110, 60, 30);
+    const int REWIND_WORDS = 2;         // number of words lost after a mistake
+    const float PAUSE_DURATION = 0.5f;   // seconds during which the keyboard is ignored after a mistake
 }
 
 TypingTest::TypingTest(const sf::Font& font)
     : m_font(font)
-    , m_taille(40)
-    , m_erreurs(0)
-    , m_termine(false)
-    , m_arrete(false)
-    , m_chronoLance(false)
-    , m_tempsFinal(0.f)
-    , m_reculActif(false)
-    , m_enPause(false)
+    , m_fontSize(40)
+    , m_errors(0)
+    , m_finished(false)
+    , m_stopped(false)
+    , m_timerStarted(false)
+    , m_finalTime(0.f)
+    , m_rewindEnabled(false)
+    , m_paused(false)
 {
 }
 
-void TypingTest::definirTexte(const std::string& texteUtf8, const sf::FloatRect& zone, unsigned int taillePolice)
+void TypingTest::setText(const std::string& textUtf8, const sf::FloatRect& area, unsigned int fontSize)
 {
-    m_taille = taillePolice;
-    m_cible = sf::String::fromUtf8(texteUtf8.begin(), texteUtf8.end());
-    m_saisie.clear();
-    m_debutMot = 0;
+    m_fontSize = fontSize;
+    m_target = sf::String::fromUtf8(textUtf8.begin(), textUtf8.end());
+    m_typed.clear();
+    m_wordStart = 0;
 
-    m_erreurs = 0;
-    m_termine = false;
-    m_arrete = false;
-    m_chronoLance = false;
-    m_tempsFinal = 0.f;
-    m_enPause = false;
+    m_errors = 0;
+    m_finished = false;
+    m_stopped = false;
+    m_timerStarted = false;
+    m_finalTime = 0.f;
+    m_paused = false;
 
-    m_texteAffiche.setFont(m_font);
-    m_texteAffiche.setCharacterSize(m_taille);
-    m_texteAffiche.setFillColor(COULEUR_A_TAPER);
-    m_texteAffiche.setPosition(zone.left, zone.top);
+    m_displayText.setFont(m_font);
+    m_displayText.setCharacterSize(m_fontSize);
+    m_displayText.setFillColor(COLOR_TO_TYPE);
+    m_displayText.setPosition(area.left, area.top);
 
-    retournerALaLigne(zone);
-    creerLettres();
+    wrapText(area);
+    createLetters();
 }
 
 // Splits the text into lines: we replace some spaces with a '\n'.
-// The displayed text therefore has EXACTLY the same length as m_cible, which lets us
+// The displayed text therefore has EXACTLY the same length as m_target, which lets us
 // find the position of letter number i with findCharacterPos(i).
-void TypingTest::retournerALaLigne(const sf::FloatRect& zone)
+void TypingTest::wrapText(const sf::FloatRect& area)
 {
-    sf::Text mesure("", m_font, m_taille);   // only used to measure widths
-    sf::String affiche = m_cible;
+    sf::Text measurement("", m_font, m_fontSize);   // only used to measure widths
+    sf::String displayText = m_target;
 
-    std::size_t debutLigne = 0;
-    int dernierEspace = -1;
+    std::size_t lineStart = 0;
+    int lastSpace = -1;
 
-    for (std::size_t i = 0; i < m_cible.getSize(); ++i)
+    for (std::size_t i = 0; i < m_target.getSize(); ++i)
     {
-        if (m_cible[i] == ' ')
+        if (m_target[i] == ' ')
         {
-            dernierEspace = static_cast<int>(i);
+            lastSpace = static_cast<int>(i);
         }
 
-        mesure.setString(affiche.substring(debutLigne, i - debutLigne + 1));
+        measurement.setString(displayText.substring(lineStart, i - lineStart + 1));
 
         // The line is too wide: cut at the last space we met
-        if (mesure.getLocalBounds().width > zone.width - 0.5f * m_taille && dernierEspace > static_cast<int>(debutLigne))
+        if (measurement.getLocalBounds().width > area.width - 0.5f * m_fontSize && lastSpace > static_cast<int>(lineStart))
         {
-            affiche[dernierEspace] = '\n';
-            debutLigne = dernierEspace + 1;
-            dernierEspace = -1;
+            displayText[lastSpace] = '\n';
+            lineStart = lastSpace + 1;
+            lastSpace = -1;
         }
     }
 
-    m_texteAffiche.setString(affiche);
-    m_debutsLignes = {0};
-    for (std::size_t i = 0; i < affiche.getSize(); ++i)
+    m_displayText.setString(displayText);
+    m_lineStarts = {0};
+    for (std::size_t i = 0; i < displayText.getSize(); ++i)
     {
-        if (affiche[i] == '\n') m_debutsLignes.push_back(i + 1);
+        if (displayText[i] == '\n') m_lineStarts.push_back(i + 1);
     }
-    const float interligne = m_font.getLineSpacing(m_taille);
-    m_lignesVisibles = 1 + static_cast<std::size_t>(
-        std::max(0.f, zone.height - 1.3f * m_taille) / interligne);
+    const float lineSpacing = m_font.getLineSpacing(m_fontSize);
+    m_visibleLines = 1 + static_cast<std::size_t>(
+        std::max(0.f, area.height - 1.3f * m_fontSize) / lineSpacing);
 }
 
 // Creates one small sf::Text per letter, placed exactly on top of the gray letter.
 // When the player types, these letters are drawn over it in green or red.
-void TypingTest::creerLettres()
+void TypingTest::createLetters()
 {
-    m_lettres.clear();
-    m_lettres.reserve(m_cible.getSize());
+    m_letters.clear();
+    m_letters.reserve(m_target.getSize());
 
-    for (std::size_t i = 0; i < m_cible.getSize(); ++i)
+    for (std::size_t i = 0; i < m_target.getSize(); ++i)
     {
-        sf::Text lettre(sf::String(m_cible[i]), m_font, m_taille);
-        lettre.setPosition(m_texteAffiche.findCharacterPos(i));
-        m_lettres.push_back(lettre);
+        sf::Text letter(sf::String(m_target[i]), m_font, m_fontSize);
+        letter.setPosition(m_displayText.findCharacterPos(i));
+        m_letters.push_back(letter);
     }
 }
 
-void TypingTest::mettreAJourCouleurs()
+void TypingTest::updateColors()
 {
-    for (std::size_t i = 0; i < m_saisie.getSize(); ++i)
+    for (std::size_t i = 0; i < m_typed.getSize(); ++i)
     {
-        bool bonne = (m_saisie[i] == m_cible[i]);
+        bool correct = (m_typed[i] == m_target[i]);
 
         // A mistake on a space would be invisible: show a red "_" instead
-        if (!bonne && m_cible[i] == ' ')
+        if (!correct && m_target[i] == ' ')
         {
-            m_lettres[i].setString("_");
+            m_letters[i].setString("_");
         }
         else
         {
-            m_lettres[i].setString(sf::String(m_cible[i]));
+            m_letters[i].setString(sf::String(m_target[i]));
         }
 
-        m_lettres[i].setFillColor(bonne ? COULEUR_BONNE : COULEUR_FAUSSE);
+        m_letters[i].setFillColor(correct ? COLOR_CORRECT : COLOR_WRONG);
     }
 }
 
 void TypingTest::handleEvent(const sf::Event& event)
 {
     // TextEntered = the character really typed (capitals, accents...)
-    if (event.type != sf::Event::TextEntered || m_termine || m_arrete)
+    if (event.type != sf::Event::TextEntered || m_finished || m_stopped)
     {
         return;
     }
 
     // Just after a mistake: ignore the keys the player was already pressing
-    if (m_enPause)
+    if (m_paused)
     {
-        if (m_horlogePause.getElapsedTime().asSeconds() < DUREE_PAUSE)
+        if (m_pauseClock.getElapsedTime().asSeconds() < PAUSE_DURATION)
         {
             return;
         }
-        m_enPause = false;
+        m_paused = false;
     }
 
     sf::Uint32 c = event.text.unicode;
 
     if (c == 8) // Backspace
     {
-        if (m_saisie.getSize() > m_debutMot)
+        if (m_typed.getSize() > m_wordStart)
         {
-            m_saisie.erase(m_saisie.getSize() - 1);
+            m_typed.erase(m_typed.getSize() - 1);
         }
     }
-    else if (c >= 32 && c != 127 && m_saisie.getSize() < m_cible.getSize())
+    else if (c >= 32 && c != 127 && m_typed.getSize() < m_target.getSize())
     {
         // The timer starts at the first typed letter
-        if (!m_chronoLance)
+        if (!m_timerStarted)
         {
-            m_horloge.restart();
-            m_chronoLance = true;
+            m_clock.restart();
+            m_timerStarted = true;
         }
 
-        if (m_cible[m_saisie.getSize()] != c)
+        if (m_target[m_typed.getSize()] != c)
         {
-            ++m_erreurs;
+            ++m_errors;
 
             // The wrong letter is not written and the player goes back
-            if (m_reculActif)
+            if (m_rewindEnabled)
             {
-                reculerDeMots(MOTS_RECUL);
-                m_enPause = true;
-                m_horlogePause.restart();
+                rewindWords(REWIND_WORDS);
+                m_paused = true;
+                m_pauseClock.restart();
                 return;
             }
         }
 
-        m_saisie += sf::String(c);
+        m_typed += sf::String(c);
 
         // Finished = the last letter has been typed. Wrong letters do not block the end:
-        // they are already counted in m_erreurs (and shown in red).
-        if (m_saisie.getSize() == m_cible.getSize())
+        // they are already counted in m_errors (and shown in red).
+        if (m_typed.getSize() == m_target.getSize())
         {
-            m_termine = true;
-            m_tempsFinal = m_horloge.getElapsedTime().asSeconds();
+            m_finished = true;
+            m_finalTime = m_clock.getElapsedTime().asSeconds();
         }
     }
 
-    mettreAJourCouleurs();
+    updateColors();
 }
 
-// Goes back to the start of the word located "nombre" words before the current one
+// Goes back to the start of the word located "count" words before the current one
 // (or to the start of the text if there are not enough words).
-void TypingTest::reculerDeMots(int nombre)
+void TypingTest::rewindWords(int count)
 {
-    std::size_t position = m_saisie.getSize();
+    std::size_t position = m_typed.getSize();
 
     // Start of the current word
-    while (position > 0 && m_cible[position - 1] != ' ')
+    while (position > 0 && m_target[position - 1] != ' ')
     {
         --position;
     }
 
-    for (int i = 0; i < nombre && position > 0; ++i)
+    for (int i = 0; i < count && position > 0; ++i)
     {
         --position;   // the space before the word
-        while (position > 0 && m_cible[position - 1] != ' ')
+        while (position > 0 && m_target[position - 1] != ' ')
         {
             --position;
         }
     }
 
-    m_saisie = m_saisie.substring(0, position);
+    m_typed = m_typed.substring(0, position);
 }
 
-bool TypingTest::validerMot()
+bool TypingTest::validateWord()
 {
-    const std::size_t fin = m_saisie.getSize();
-    if (fin <= m_debutMot || (!m_termine && m_cible[fin - 1] != ' '))
+    const std::size_t endIndex = m_typed.getSize();
+    if (endIndex <= m_wordStart || (!m_finished && m_target[endIndex - 1] != ' '))
     {
         return false;
     }
 
     // Lock completed words so Backspace cannot score the same word twice.
-    const std::size_t debut = m_debutMot;
-    m_debutMot = fin;
-    bool contientLettre = false;
-    for (std::size_t i = debut; i < fin; ++i)
+    const std::size_t startIndex = m_wordStart;
+    m_wordStart = endIndex;
+    bool containsLetter = false;
+    for (std::size_t i = startIndex; i < endIndex; ++i)
     {
-        if (m_saisie[i] != m_cible[i])
+        if (m_typed[i] != m_target[i])
         {
             return false;
         }
-        const sf::Uint32 c = m_cible[i];
+        const sf::Uint32 c = m_target[i];
         if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
             (c >= '0' && c <= '9') || (c >= 0xC0 && c <= 0x2AF))
         {
-            contientLettre = true;
+            containsLetter = true;
         }
     }
-    return contientLettre;
+    return containsLetter;
 }
 
-void TypingTest::arreter()
+void TypingTest::stop()
 {
-    if (!m_termine && !m_arrete)
+    if (!m_finished && !m_stopped)
     {
-        m_tempsFinal = getTemps();   // read the time BEFORE setting the flag (getTemps uses it)
-        m_arrete = true;
+        m_finalTime = getTime();   // read the time BEFORE setting the flag (getTime uses it)
+        m_stopped = true;
     }
 }
 
-void TypingTest::draw(sf::RenderWindow& window, bool premiereLigneSeule) const
+void TypingTest::draw(sf::RenderWindow& window, bool firstLineOnly) const
 {
-    if (m_debutsLignes.empty()) return;
+    if (m_lineStarts.empty()) return;
 
     // Keep the next line visible and follow the cursor after a forced rewind.
-    const std::size_t position = m_saisie.getSize();
-    const auto suivante = std::upper_bound(m_debutsLignes.begin(), m_debutsLignes.end(), position);
-    const std::size_t ligne = suivante - m_debutsLignes.begin() - 1;
-    const std::size_t nombre = premiereLigneSeule ? 1 : m_lignesVisibles;
-    const std::size_t dernierePage = m_debutsLignes.size() - std::min(nombre, m_debutsLignes.size());
-    const std::size_t contexte = std::min(ligne, nombre > 2 ? nombre - 2 : std::size_t(0));
-    const std::size_t premiere = std::min(ligne - contexte, dernierePage);
-    const std::size_t debut = m_debutsLignes[premiere];
-    const std::size_t fin = premiere + nombre < m_debutsLignes.size()
-        ? m_debutsLignes[premiere + nombre] - 1 : m_cible.getSize();
+    const std::size_t position = m_typed.getSize();
+    const auto nextLine = std::upper_bound(m_lineStarts.begin(), m_lineStarts.end(), position);
+    const std::size_t lineIndex = nextLine - m_lineStarts.begin() - 1;
+    const std::size_t count = firstLineOnly ? 1 : m_visibleLines;
+    const std::size_t lastPage = m_lineStarts.size() - std::min(count, m_lineStarts.size());
+    const std::size_t contextLines = std::min(lineIndex, count > 2 ? count - 2 : std::size_t(0));
+    const std::size_t firstVisibleLine = std::min(lineIndex - contextLines, lastPage);
+    const std::size_t startIndex = m_lineStarts[firstVisibleLine];
+    const std::size_t endIndex = firstVisibleLine + count < m_lineStarts.size()
+        ? m_lineStarts[firstVisibleLine + count] - 1 : m_target.getSize();
 
-    sf::Text visible = m_texteAffiche;
-    visible.setString(m_texteAffiche.getString().substring(debut, fin - debut));
+    sf::Text visible = m_displayText;
+    visible.setString(m_displayText.getString().substring(startIndex, endIndex - startIndex));
     window.draw(visible);
 
-    sf::RenderStates decalage;
-    decalage.transform.translate(0.f, -static_cast<float>(premiere) * m_font.getLineSpacing(m_taille));
-    for (std::size_t i = debut; i < position; ++i)
+    sf::RenderStates offset;
+    offset.transform.translate(0.f, -static_cast<float>(firstVisibleLine) * m_font.getLineSpacing(m_fontSize));
+    for (std::size_t i = startIndex; i < position; ++i)
     {
-        window.draw(m_lettres[i], decalage);
+        window.draw(m_letters[i], offset);
     }
 
-    if (!m_termine && !m_arrete)
+    if (!m_finished && !m_stopped)
     {
-        sf::RectangleShape curseur(sf::Vector2f(m_taille / 14.f + 1.f, m_taille * 1.15f));
-        curseur.setPosition(m_texteAffiche.findCharacterPos(position) + sf::Vector2f(0.f, m_taille * 0.1f));
-        curseur.setFillColor(COULEUR_CURSEUR);
-        window.draw(curseur, decalage);
+        sf::RectangleShape cursor(sf::Vector2f(m_fontSize / 14.f + 1.f, m_fontSize * 1.15f));
+        cursor.setPosition(m_displayText.findCharacterPos(position) + sf::Vector2f(0.f, m_fontSize * 0.1f));
+        cursor.setFillColor(CURSOR_COLOR);
+        window.draw(cursor, offset);
     }
 }
 
-float TypingTest::getTemps() const
+float TypingTest::getTime() const
 {
-    if (!m_chronoLance)
+    if (!m_timerStarted)
     {
         return 0.f;
     }
-    return (m_termine || m_arrete) ? m_tempsFinal : m_horloge.getElapsedTime().asSeconds();
+    return (m_finished || m_stopped) ? m_finalTime : m_clock.getElapsedTime().asSeconds();
 }
 
-float TypingTest::getProgression() const
+float TypingTest::getProgress() const
 {
-    if (m_cible.isEmpty())
+    if (m_target.isEmpty())
     {
         return 0.f;
     }
-    return static_cast<float>(m_saisie.getSize()) / static_cast<float>(m_cible.getSize());
+    return static_cast<float>(m_typed.getSize()) / static_cast<float>(m_target.getSize());
 }
 
-float TypingTest::getMotsParMinute() const
+float TypingTest::getWordsPerMinute() const
 {
-    float temps = getTemps();
-    if (temps <= 0.f)
+    float elapsedTime = getTime();
+    if (elapsedTime <= 0.f)
     {
         return 0.f;
     }
-    return (m_cible.getSize() / 5.f) / (temps / 60.f);
+    return (m_target.getSize() / 5.f) / (elapsedTime / 60.f);
 }

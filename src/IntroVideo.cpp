@@ -16,58 +16,58 @@
 
 namespace
 {
-    const double DUREE_IMAGE = 1.0 / 30.0; // the video runs at 30 frames per second
+    const double FRAME_DURATION = 1.0 / 30.0; // the video runs at 30 frames per second
 
     // The button fades in so it does not spoil the beginning of the intro.
-    const float DEBUT_FONDU_BOUTON = 1.5f;
-    const float DUREE_FONDU_BOUTON = 1.0f;
+    const float BUTTON_FADE_START = 1.5f;
+    const float BUTTON_FADE_DURATION = 1.0f;
 
     // Same tints as the wooden boards of the menu.
-    const sf::Color BOIS(217, 160, 90);
-    const sf::Color BOIS_SURVOL(240, 194, 123);
-    const sf::Color BORD_BOIS(90, 46, 16);
-    const sf::Color TEXTE_BOIS(58, 26, 8);
-    const sf::Color TEXTE_AIDE(233, 220, 192);
+    const sf::Color WOOD(217, 160, 90);
+    const sf::Color HOVERED_WOOD(240, 194, 123);
+    const sf::Color WOOD_BORDER(90, 46, 16);
+    const sf::Color BUTTON_TEXT(58, 26, 8);
+    const sf::Color HINT_TEXT(233, 220, 192);
 
-    sf::Color avecAlpha(sf::Color couleur, float opacite)
+    sf::Color withAlpha(sf::Color color, float opacity)
     {
-        couleur.a = static_cast<sf::Uint8>(couleur.a * opacite);
-        return couleur;
+        color.a = static_cast<sf::Uint8>(color.a * opacity);
+        return color;
     }
 
     // SFML has no rounded rectangle: we build it point by point.
-    sf::ConvexShape rectangleArrondi(const sf::FloatRect& zone, float rayon)
+    sf::ConvexShape roundedRectangle(const sf::FloatRect& area, float radius)
     {
-        const int pointsParCoin = 8;
+        const int pointsPerCorner = 8;
         const float pi = 3.14159265f;
-        const sf::Vector2f centres[4] = {
-            {zone.left + zone.width - rayon, zone.top + rayon},
-            {zone.left + zone.width - rayon, zone.top + zone.height - rayon},
-            {zone.left + rayon, zone.top + zone.height - rayon},
-            {zone.left + rayon, zone.top + rayon}
+        const sf::Vector2f centers[4] = {
+            {area.left + area.width - radius, area.top + radius},
+            {area.left + area.width - radius, area.top + area.height - radius},
+            {area.left + radius, area.top + area.height - radius},
+            {area.left + radius, area.top + radius}
         };
 
-        sf::ConvexShape forme(4 * pointsParCoin);
-        for (int coin = 0; coin < 4; ++coin)
+        sf::ConvexShape shape(4 * pointsPerCorner);
+        for (int corner = 0; corner < 4; ++corner)
         {
-            for (int i = 0; i < pointsParCoin; ++i)
+            for (int i = 0; i < pointsPerCorner; ++i)
             {
-                const float angle = (coin - 1 + i / float(pointsParCoin - 1)) * pi / 2.f;
-                forme.setPoint(coin * pointsParCoin + i,
-                    centres[coin] + sf::Vector2f(rayon * std::cos(angle), rayon * std::sin(angle)));
+                const float angle = (corner - 1 + i / float(pointsPerCorner - 1)) * pi / 2.f;
+                shape.setPoint(corner * pointsPerCorner + i,
+                    centers[corner] + sf::Vector2f(radius * std::cos(angle), radius * std::sin(angle)));
             }
         }
-        return forme;
+        return shape;
     }
 }
 
 IntroVideo::IntroVideo()
-    : m_police(nullptr)
-    , m_boutonPasser(1680.f, 960.f, 210.f, 76.f)
-    , m_survol(false)
+    : m_font(nullptr)
+    , m_skipButton(1680.f, 960.f, 210.f, 76.f)
+    , m_hovered(false)
     , m_plm(nullptr)
-    , m_tempsImageSuivante(0.0)
-    , m_finie(true)
+    , m_nextFrameTime(0.0)
+    , m_finished(true)
 {
 }
 
@@ -79,45 +79,45 @@ IntroVideo::~IntroVideo()
     }
 }
 
-bool IntroVideo::charger(const char* cheminVideo, const char* cheminSon, const sf::Vector2f& tailleVue,
-                         const sf::Font& police)
+bool IntroVideo::load(const char* videoPath, const char* audioPath, const sf::Vector2f& viewSize,
+                         const sf::Font& font)
 {
-    m_police = &police;
-    m_plm = plm_create_with_filename(cheminVideo);
+    m_font = &font;
+    m_plm = plm_create_with_filename(videoPath);
     if (!m_plm)
     {
-        std::cerr << "Impossible de charger " << cheminVideo << std::endl;
+        std::cerr << "Could not load " << videoPath << std::endl;
         return false;
     }
 
     // The sound comes from the .ogg file, not from the video.
     plm_set_audio_enabled(m_plm, 0);
 
-    const int largeur = plm_get_width(m_plm);
-    const int hauteur = plm_get_height(m_plm);
-    if (largeur <= 0 || hauteur <= 0 || !m_texture.create(largeur, hauteur))
+    const int width = plm_get_width(m_plm);
+    const int height = plm_get_height(m_plm);
+    if (width <= 0 || height <= 0 || !m_texture.create(width, height))
     {
-        std::cerr << "Video invalide : " << cheminVideo << std::endl;
+        std::cerr << "Invalid video: " << videoPath << std::endl;
         return false;
     }
 
-    if (!m_son.openFromFile(cheminSon))
+    if (!m_audio.openFromFile(audioPath))
     {
-        std::cerr << "Impossible de charger " << cheminSon << std::endl;
+        std::cerr << "Could not load " << audioPath << std::endl;
         return false;
     }
 
     // pl_mpeg does not touch the transparency: we set it to 255 once and for all.
-    m_pixels.assign(static_cast<std::size_t>(largeur) * hauteur * 4, 255);
+    m_pixels.assign(static_cast<std::size_t>(width) * height * 4, 255);
     m_texture.update(m_pixels.data());
     m_texture.setSmooth(true);
 
     m_sprite.setTexture(m_texture, true);
-    m_sprite.setScale(tailleVue.x / largeur, tailleVue.y / hauteur);
+    m_sprite.setScale(viewSize.x / width, viewSize.y / height);
     return true;
 }
 
-void IntroVideo::demarrer(float volume)
+void IntroVideo::start(float volume)
 {
     if (!m_plm)
     {
@@ -125,36 +125,36 @@ void IntroVideo::demarrer(float volume)
     }
 
     plm_rewind(m_plm);   // the video can be played several times
-    m_tempsImageSuivante = 0.0;
-    m_finie = false;
-    m_survol = false;
-    m_son.setVolume(volume);
-    m_son.play();
+    m_nextFrameTime = 0.0;
+    m_finished = false;
+    m_hovered = false;
+    m_audio.setVolume(volume);
+    m_audio.play();
 }
 
 void IntroVideo::update()
 {
-    if (m_finie)
+    if (m_finished)
     {
         return;
     }
 
-    const double tempsSon = m_son.getPlayingOffset().asSeconds();
+    const double audioTime = m_audio.getPlayingOffset().asSeconds();
 
     // We decode until we catch up with the sound. If the PC is slow, some frames
     // are skipped but the video stays in sync with the voice.
     plm_frame_t* image = nullptr;
-    while (m_tempsImageSuivante <= tempsSon)
+    while (m_nextFrameTime <= audioTime)
     {
-        plm_frame_t* suivante = plm_decode_video(m_plm);
-        if (!suivante)
+        plm_frame_t* nextLine = plm_decode_video(m_plm);
+        if (!nextLine)
         {
-            m_finie = true;
+            m_finished = true;
             break;
         }
 
-        image = suivante;
-        m_tempsImageSuivante = image->time + DUREE_IMAGE;
+        image = nextLine;
+        m_nextFrameTime = image->time + FRAME_DURATION;
     }
 
     // The decoder reuses its memory: we convert the frame right away.
@@ -164,98 +164,98 @@ void IntroVideo::update()
         m_texture.update(m_pixels.data());
     }
 
-    if (m_son.getStatus() == sf::Music::Stopped)
+    if (m_audio.getStatus() == sf::Music::Stopped)
     {
-        m_finie = true;
+        m_finished = true;
     }
 }
 
-void IntroVideo::arreter()
+void IntroVideo::stop()
 {
-    m_son.stop();
-    m_finie = true;
+    m_audio.stop();
+    m_finished = true;
 }
 
-bool IntroVideo::estFinie() const
+bool IntroVideo::isFinished() const
 {
-    return m_finie;
+    return m_finished;
 }
 
 void IntroVideo::draw(sf::RenderWindow& window) const
 {
     window.draw(m_sprite);
-    dessinerBouton(window);
+    drawButton(window);
 }
 
-void IntroVideo::survoler(const sf::Vector2f& souris)
+void IntroVideo::updateHover(const sf::Vector2f& mousePosition)
 {
-    m_survol = m_boutonPasser.contains(souris);
+    m_hovered = m_skipButton.contains(mousePosition);
 }
 
-bool IntroVideo::clicSurPasser(const sf::Vector2f& souris) const
+bool IntroVideo::isSkipClicked(const sf::Vector2f& mousePosition) const
 {
     // While the button is almost invisible, it cannot be clicked.
-    return opaciteBouton() > 0.3f && m_boutonPasser.contains(souris);
+    return buttonOpacity() > 0.3f && m_skipButton.contains(mousePosition);
 }
 
-float IntroVideo::opaciteBouton() const
+float IntroVideo::buttonOpacity() const
 {
-    const float temps = m_son.getPlayingOffset().asSeconds();
-    return std::min(1.f, std::max(0.f, (temps - DEBUT_FONDU_BOUTON) / DUREE_FONDU_BOUTON));
+    const float elapsedTime = m_audio.getPlayingOffset().asSeconds();
+    return std::min(1.f, std::max(0.f, (elapsedTime - BUTTON_FADE_START) / BUTTON_FADE_DURATION));
 }
 
-void IntroVideo::dessinerBouton(sf::RenderWindow& window) const
+void IntroVideo::drawButton(sf::RenderWindow& window) const
 {
-    const float opacite = opaciteBouton();
-    if (opacite <= 0.f || !m_police)
+    const float opacity = buttonOpacity();
+    if (opacity <= 0.f || !m_font)
     {
         return;
     }
 
-    const bool survol = m_survol && opacite > 0.3f;
+    const bool hovered = m_hovered && opacity > 0.3f;
 
     // Shadow, then wooden board.
-    sf::FloatRect ombre = m_boutonPasser;
-    ombre.left += 5.f;
-    ombre.top += 7.f;
-    sf::ConvexShape formeOmbre = rectangleArrondi(ombre, 16.f);
-    formeOmbre.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(110 * opacite)));
-    window.draw(formeOmbre);
+    sf::FloatRect shadow = m_skipButton;
+    shadow.left += 5.f;
+    shadow.top += 7.f;
+    sf::ConvexShape shadowShape = roundedRectangle(shadow, 16.f);
+    shadowShape.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(110 * opacity)));
+    window.draw(shadowShape);
 
-    sf::ConvexShape planche = rectangleArrondi(m_boutonPasser, 16.f);
-    planche.setFillColor(avecAlpha(survol ? BOIS_SURVOL : BOIS, opacite));
-    planche.setOutlineColor(avecAlpha(BORD_BOIS, opacite));
-    planche.setOutlineThickness(4.f);
-    window.draw(planche);
+    sf::ConvexShape board = roundedRectangle(m_skipButton, 16.f);
+    board.setFillColor(withAlpha(hovered ? HOVERED_WOOD : WOOD, opacity));
+    board.setOutlineColor(withAlpha(WOOD_BORDER, opacity));
+    board.setOutlineThickness(4.f);
+    window.draw(board);
 
-    // "Passer" followed by a drawn double arrow (the font does not have the symbol).
-    sf::Text texte("Passer", *m_police, 38);
-    texte.setStyle(sf::Text::Bold);
-    texte.setFillColor(avecAlpha(TEXTE_BOIS, opacite));
-    const sf::FloatRect bornes = texte.getLocalBounds();
-    const float largeurFleches = 34.f;
-    const float largeurTotale = bornes.width + 14.f + largeurFleches;
-    const float gauche = m_boutonPasser.left + (m_boutonPasser.width - largeurTotale) / 2.f;
-    const float milieuY = m_boutonPasser.top + m_boutonPasser.height / 2.f;
-    texte.setPosition(gauche - bornes.left, milieuY - bornes.top - bornes.height / 2.f);
-    window.draw(texte);
+    // "Skip" followed by a drawn double arrow (the font does not have the symbol).
+    sf::Text text("Passer", *m_font, 38);
+    text.setStyle(sf::Text::Bold);
+    text.setFillColor(withAlpha(BUTTON_TEXT, opacity));
+    const sf::FloatRect bounds = text.getLocalBounds();
+    const float arrowWidth = 34.f;
+    const float totalWidth = bounds.width + 14.f + arrowWidth;
+    const float left = m_skipButton.left + (m_skipButton.width - totalWidth) / 2.f;
+    const float centerY = m_skipButton.top + m_skipButton.height / 2.f;
+    text.setPosition(left - bounds.left, centerY - bounds.top - bounds.height / 2.f);
+    window.draw(text);
 
     for (int i = 0; i < 2; ++i)
     {
-        const float x = gauche + bornes.width + 14.f + i * 16.f;
-        sf::ConvexShape fleche(3);
-        fleche.setPoint(0, sf::Vector2f(x, milieuY - 13.f));
-        fleche.setPoint(1, sf::Vector2f(x + 18.f, milieuY));
-        fleche.setPoint(2, sf::Vector2f(x, milieuY + 13.f));
-        fleche.setFillColor(avecAlpha(TEXTE_BOIS, opacite));
-        window.draw(fleche);
+        const float x = left + bounds.width + 14.f + i * 16.f;
+        sf::ConvexShape arrow(3);
+        arrow.setPoint(0, sf::Vector2f(x, centerY - 13.f));
+        arrow.setPoint(1, sf::Vector2f(x + 18.f, centerY));
+        arrow.setPoint(2, sf::Vector2f(x, centerY + 13.f));
+        arrow.setFillColor(withAlpha(BUTTON_TEXT, opacity));
+        window.draw(arrow);
     }
 
     // Reminder of the keyboard shortcut above the button.
-    sf::Text aide("Espace pour passer", *m_police, 24);
-    aide.setFillColor(avecAlpha(TEXTE_AIDE, opacite * 0.8f));
-    const sf::FloatRect bornesAide = aide.getLocalBounds();
-    aide.setPosition(m_boutonPasser.left + m_boutonPasser.width - bornesAide.width - bornesAide.left,
-                     m_boutonPasser.top - 38.f);
-    window.draw(aide);
+    sf::Text hint("Espace pour passer", *m_font, 24);
+    hint.setFillColor(withAlpha(HINT_TEXT, opacity * 0.8f));
+    const sf::FloatRect hintBounds = hint.getLocalBounds();
+    hint.setPosition(m_skipButton.left + m_skipButton.width - hintBounds.width - hintBounds.left,
+                     m_skipButton.top - 38.f);
+    window.draw(hint);
 }

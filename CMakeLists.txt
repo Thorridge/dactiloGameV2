@@ -58,11 +58,11 @@ target_include_directories(dactiloGame PRIVATE include "${SFML_ROOT}/include")
 # For each module: link the library and copy its DLL next to the executable.
 # The order matters for the linker: audio and graphics depend on system.
 foreach(module IN ITEMS audio graphics window system)
-    set(nom "sfml-${module}$<$<CONFIG:Debug>:-d>")
-    target_link_libraries(dactiloGame PRIVATE "${SFML_ROOT}/lib/lib${nom}.a")
+    set(libraryName "sfml-${module}$<$<CONFIG:Debug>:-d>")
+    target_link_libraries(dactiloGame PRIVATE "${SFML_ROOT}/lib/lib${libraryName}.a")
     add_custom_command(TARGET dactiloGame POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "${SFML_ROOT}/bin/${nom}-2.dll"
+            "${SFML_ROOT}/bin/${libraryName}-2.dll"
             "$<TARGET_FILE_DIR:dactiloGame>"
         VERBATIM
     )

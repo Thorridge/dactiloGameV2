@@ -10,60 +10,60 @@ namespace
 {
     // ---- Settings to adjust the difficulty ----
     const std::size_t MAX_POPUPS = 3;
-    const float PREMIER_POPUP_MIN = 5.f, PREMIER_POPUP_MAX = 8.f;        // seconds after the first letter
-    const float DELAI_POPUP_MIN = 12.f, DELAI_POPUP_MAX = 20.f;          // between two popups
-    const float PREMIER_INSECTE_MIN = 10.f, PREMIER_INSECTE_MAX = 15.f;
-    const float DELAI_INSECTE_MIN = 20.f, DELAI_INSECTE_MAX = 30.f;      // after the previous one was chased away
+    const float FIRST_POPUP_MIN = 5.f, FIRST_POPUP_MAX = 8.f;        // seconds after the first letter
+    const float POPUP_DELAY_MIN = 12.f, POPUP_DELAY_MAX = 20.f;          // between two popups
+    const float FIRST_INSECT_MIN = 10.f, FIRST_INSECT_MAX = 15.f;
+    const float INSECT_DELAY_MIN = 20.f, INSECT_DELAY_MAX = 30.f;      // after the previous one was chased away
 
     // ---- Sizes (logical pixels) ----
-    const sf::Vector2f TAILLE_POPUP(580.f, 220.f);
-    const float HAUTEUR_TITRE = 48.f;
-    const float TAILLE_ICONE = 142.f;
+    const sf::Vector2f POPUP_SIZE(580.f, 220.f);
+    const float TITLE_HEIGHT = 48.f;
+    const float ICON_SIZE = 142.f;
 
     // Zone where the top-left corner of a popup can be. It covers the text to type, but
-    // never the Retour button nor the boxes at the top of the screen.
-    const sf::FloatRect ZONE_POPUPS(220.f, 310.f, 900.f, 220.f);
+    // never the Back button nor the boxes at the top of the screen.
+    const sf::FloatRect POPUP_AREA(220.f, 310.f, 900.f, 220.f);
     // Zone where the center of an insect can land (inside the text)
-    const sf::FloatRect ZONE_INSECTES(450.f, 450.f, 1000.f, 200.f);
+    const sf::FloatRect INSECT_AREA(450.f, 450.f, 1000.f, 200.f);
 
-    const float VITESSE_ARRIVEE = 650.f;   // pixels per second
-    const float VITESSE_FUITE = 1500.f;
+    const float APPROACH_SPEED = 650.f;   // pixels per second
+    const float ESCAPE_SPEED = 1500.f;
 
     // ---- Images ----
-    const std::string DOSSIER = "assets/images/popUps/";
-    enum Icone { ICONE_WARNING, ICONE_COMPUTER, ICONE_EMAIL, ICONE_ENVELOPE };
-    const char* const FICHIERS_ICONES[] = {"warning.png", "computer.png", "email.png", "envelope.png"};
-    const char* const FICHIERS_INSECTES[] = {"mouche.png", "moustique.png"};
-    const float LARGEURS_INSECTES[] = {300.f, 330.f};
+    const std::string IMAGE_FOLDER = "assets/images/popUps/";
+    enum Icon { ICON_WARNING, ICON_COMPUTER, ICON_EMAIL, ICON_ENVELOPE };
+    const char* const ICON_FILES[] = {"warning.png", "computer.png", "email.png", "envelope.png"};
+    const char* const INSECT_FILES[] = {"mouche.png", "moustique.png"};
+    const float INSECT_WIDTHS[] = {300.f, 330.f};
 
     // ---- Messages: to add a popup, just add a line ----
     struct Message
     {
-        Icone icone;
-        const wchar_t* titre;
-        const wchar_t* texte;
+        Icon icon;
+        const wchar_t* title;
+        const wchar_t* text;
     };
 
     const Message MESSAGES[] = {
-        {ICONE_WARNING,  L"Antivirus",   L"Menace détectée !\nVotre PC est en danger."},
-        {ICONE_COMPUTER, L"Antivirus",   L"3 virus trouvés.\nAnalyse en cours..."},
-        {ICONE_COMPUTER, L"Mise à jour", L"Votre PC va redémarrer\ndans 2 minutes."},
-        {ICONE_EMAIL,    L"Teams",       L"Réunion dans 2 minutes.\nTout le monde vous attend."},
-        {ICONE_ENVELOPE, L"Discord",     L"Orlando vous a envoyé\nun message."},
-        {ICONE_ENVELOPE, L"Steam",       L"Christine vous invite\nà jouer."}
+        {ICON_WARNING,  L"Antivirus",   L"Menace détectée !\nVotre PC est en danger."},
+        {ICON_COMPUTER, L"Antivirus",   L"3 virus trouvés.\nAnalyse en cours..."},
+        {ICON_COMPUTER, L"Mise à jour", L"Votre PC va redémarrer\ndans 2 minutes."},
+        {ICON_EMAIL,    L"Teams",       L"Réunion dans 2 minutes.\nTout le monde vous attend."},
+        {ICON_ENVELOPE, L"Discord",     L"Orlando vous a envoyé\nun message."},
+        {ICON_ENVELOPE, L"Steam",       L"Christine vous invite\nà jouer."}
     };
-    const int NB_MESSAGES = sizeof(MESSAGES) / sizeof(MESSAGES[0]);
+    const int MESSAGE_COUNT = sizeof(MESSAGES) / sizeof(MESSAGES[0]);
 
-    float hasard(float min, float max)
+    float randomRange(float min, float max)
     {
         return min + (max - min) * (static_cast<float>(std::rand()) / RAND_MAX);
     }
 
-    bool chargerTexture(sf::Texture& texture, const std::string& fichier)
+    bool loadTexture(sf::Texture& texture, const std::string& file)
     {
-        if (!texture.loadFromFile(DOSSIER + fichier))
+        if (!texture.loadFromFile(IMAGE_FOLDER + file))
         {
-            std::cout << "Impossible de charger " << DOSSIER << fichier << std::endl;
+            std::cout << "Could not load " << IMAGE_FOLDER << file << std::endl;
             return false;
         }
         texture.setSmooth(true);
@@ -73,127 +73,127 @@ namespace
 
     // Smallest rectangle containing the visible pixels: the insect images have large
     // transparent margins, which must be neither measured nor clickable.
-    sf::IntRect zoneVisible(const sf::Texture& texture)
+    sf::IntRect visibleBounds(const sf::Texture& texture)
     {
         const sf::Image image = texture.copyToImage();
-        const int largeur = static_cast<int>(image.getSize().x);
-        const int hauteur = static_cast<int>(image.getSize().y);
+        const int width = static_cast<int>(image.getSize().x);
+        const int height = static_cast<int>(image.getSize().y);
         const sf::Uint8* pixels = image.getPixelsPtr();
 
-        int gauche = largeur, haut = hauteur, droite = -1, bas = -1;
-        for (int y = 0; y < hauteur; ++y)
+        int left = width, top = height, right = -1, bottom = -1;
+        for (int y = 0; y < height; ++y)
         {
-            for (int x = 0; x < largeur; ++x)
+            for (int x = 0; x < width; ++x)
             {
-                if (pixels[(y * largeur + x) * 4 + 3] > 20)
+                if (pixels[(y * width + x) * 4 + 3] > 20)
                 {
-                    gauche = std::min(gauche, x);
-                    droite = std::max(droite, x);
-                    haut = std::min(haut, y);
-                    bas = std::max(bas, y);
+                    left = std::min(left, x);
+                    right = std::max(right, x);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
                 }
             }
         }
 
-        if (droite < 0)
+        if (right < 0)
         {
-            return sf::IntRect(0, 0, largeur, hauteur);
+            return sf::IntRect(0, 0, width, height);
         }
-        return sf::IntRect(gauche, haut, droite - gauche + 1, bas - haut + 1);
+        return sf::IntRect(left, top, right - left + 1, bottom - top + 1);
     }
 }
 
-PopupManager::PopupManager(const sf::Font& font, const sf::Font& fontGras)
+PopupManager::PopupManager(const sf::Font& font, const sf::Font& boldFont)
     : m_font(font)
-    , m_fontGras(fontGras)
-    , m_actif(false)
-    , m_facteurDelai(1.f)
-    , m_prochainPopup(0.f)
-    , m_prochainInsecte(0.f)
-    , m_etatInsecte(ABSENT)
-    , m_ageInsecte(0.f)
+    , m_boldFont(boldFont)
+    , m_active(false)
+    , m_delayFactor(1.f)
+    , m_nextPopupTime(0.f)
+    , m_nextInsectTime(0.f)
+    , m_insectState(ABSENT)
+    , m_insectAge(0.f)
 {
 }
 
-void PopupManager::chargerRessources()
+void PopupManager::loadResources()
 {
-    for (int i = 0; i < NB_ICONES; ++i)
+    for (int i = 0; i < ICON_COUNT; ++i)
     {
-        chargerTexture(m_icones[i], FICHIERS_ICONES[i]);   // without its icon, a popup is still drawn
+        loadTexture(m_icons[i], ICON_FILES[i]);   // without its icon, a popup is still drawn
     }
 
-    m_insectesCharges.clear();
-    for (int i = 0; i < NB_INSECTES; ++i)
+    m_loadedInsects.clear();
+    for (int i = 0; i < INSECT_COUNT; ++i)
     {
-        if (chargerTexture(m_insectes[i], FICHIERS_INSECTES[i]))
+        if (loadTexture(m_insects[i], INSECT_FILES[i]))
         {
-            m_insectesCharges.push_back(i);
+            m_loadedInsects.push_back(i);
         }
     }
 }
 
-void PopupManager::demarrer(bool actif, float facteurDelai)
+void PopupManager::start(bool active, float delayFactor)
 {
-    vider();
-    m_actif = actif;
-    m_facteurDelai = facteurDelai;
-    m_prochainPopup = hasard(PREMIER_POPUP_MIN, PREMIER_POPUP_MAX) * m_facteurDelai;
-    m_prochainInsecte = hasard(PREMIER_INSECTE_MIN, PREMIER_INSECTE_MAX) * m_facteurDelai;
-    m_horloge.restart();
+    clear();
+    m_active = active;
+    m_delayFactor = delayFactor;
+    m_nextPopupTime = randomRange(FIRST_POPUP_MIN, FIRST_POPUP_MAX) * m_delayFactor;
+    m_nextInsectTime = randomRange(FIRST_INSECT_MIN, FIRST_INSECT_MAX) * m_delayFactor;
+    m_clock.restart();
 }
 
-void PopupManager::update(float temps)
+void PopupManager::update(float elapsedTime)
 {
     // A very long frame (window moved, PC busy) must not make the insect jump
-    const float dt = std::min(m_horloge.restart().asSeconds(), 0.05f);
+    const float dt = std::min(m_clock.restart().asSeconds(), 0.05f);
 
-    if (!m_actif)
+    if (!m_active)
     {
         return;
     }
 
-    if (temps >= m_prochainPopup)
+    if (elapsedTime >= m_nextPopupTime)
     {
         // When the screen is full we skip a turn: closing a popup must not
         // immediately bring another one.
         if (m_popups.size() < MAX_POPUPS)
         {
-            ajouterPopup();
+            addPopup();
         }
-        m_prochainPopup = temps + hasard(DELAI_POPUP_MIN, DELAI_POPUP_MAX) * m_facteurDelai;
+        m_nextPopupTime = elapsedTime + randomRange(POPUP_DELAY_MIN, POPUP_DELAY_MAX) * m_delayFactor;
     }
 
-    if (m_etatInsecte != ABSENT)
+    if (m_insectState != ABSENT)
     {
-        deplacerInsecte(dt);
+        moveInsect(dt);
         // The delay starts when the insect is gone
-        m_prochainInsecte = temps + hasard(DELAI_INSECTE_MIN, DELAI_INSECTE_MAX) * m_facteurDelai;
+        m_nextInsectTime = elapsedTime + randomRange(INSECT_DELAY_MIN, INSECT_DELAY_MAX) * m_delayFactor;
     }
-    else if (temps >= m_prochainInsecte && !m_insectesCharges.empty())
+    else if (elapsedTime >= m_nextInsectTime && !m_loadedInsects.empty())
     {
-        ajouterInsecte();
+        addInsect();
     }
 }
 
-void PopupManager::vider()
+void PopupManager::clear()
 {
     m_popups.clear();
-    m_etatInsecte = ABSENT;
+    m_insectState = ABSENT;
 }
 
-bool PopupManager::traiterClic(const sf::Vector2f& souris)
+bool PopupManager::handleClick(const sf::Vector2f& mousePosition)
 {
     // The insect is drawn on top of the popups, so it receives the click first
-    if ((m_etatInsecte == ARRIVE || m_etatInsecte == POSE) && m_insecte.getGlobalBounds().contains(souris))
+    if ((m_insectState == APPROACHING || m_insectState == LANDED) && m_insect.getGlobalBounds().contains(mousePosition))
     {
-        m_etatInsecte = FUITE;
+        m_insectState = FLEEING;
         return true;
     }
 
     // From the last to the first: the popup on top receives the click
     for (std::size_t i = m_popups.size(); i > 0; --i)
     {
-        if (m_popups[i - 1].zone.contains(souris))
+        if (m_popups[i - 1].area.contains(mousePosition))
         {
             m_popups.erase(m_popups.begin() + (i - 1));
             return true;
@@ -203,7 +203,7 @@ bool PopupManager::traiterClic(const sf::Vector2f& souris)
     return false;
 }
 
-bool PopupManager::messageAffiche(int message) const
+bool PopupManager::isMessageVisible(int message) const
 {
     for (const Popup& popup : m_popups)
     {
@@ -215,94 +215,94 @@ bool PopupManager::messageAffiche(int message) const
     return false;
 }
 
-void PopupManager::ajouterPopup()
+void PopupManager::addPopup()
 {
     Popup popup;
 
     // Never twice the same message on the screen (there are more messages than MAX_POPUPS)
     do
     {
-        popup.message = std::rand() % NB_MESSAGES;
-    } while (messageAffiche(popup.message));
+        popup.message = std::rand() % MESSAGE_COUNT;
+    } while (isMessageVisible(popup.message));
 
     // Try several positions and keep the one that is the farthest from the other popups
-    float meilleureDistance = -1.f;
-    for (int essai = 0; essai < 12; ++essai)
+    float bestDistance = -1.f;
+    for (int attempt = 0; attempt < 12; ++attempt)
     {
-        const sf::FloatRect zone(hasard(ZONE_POPUPS.left, ZONE_POPUPS.left + ZONE_POPUPS.width),
-                                 hasard(ZONE_POPUPS.top, ZONE_POPUPS.top + ZONE_POPUPS.height),
-                                 TAILLE_POPUP.x, TAILLE_POPUP.y);
+        const sf::FloatRect area(randomRange(POPUP_AREA.left, POPUP_AREA.left + POPUP_AREA.width),
+                                 randomRange(POPUP_AREA.top, POPUP_AREA.top + POPUP_AREA.height),
+                                 POPUP_SIZE.x, POPUP_SIZE.y);
 
-        float distance = TAILLE_VUE.x;
-        for (const Popup& autre : m_popups)
+        float distance = VIEW_SIZE.x;
+        for (const Popup& other : m_popups)
         {
-            const float dx = zone.left - autre.zone.left;
-            const float dy = zone.top - autre.zone.top;
+            const float dx = area.left - other.area.left;
+            const float dy = area.top - other.area.top;
             distance = std::min(distance, std::sqrt(dx * dx + dy * dy));
         }
 
-        if (distance > meilleureDistance)
+        if (distance > bestDistance)
         {
-            meilleureDistance = distance;
-            popup.zone = zone;
+            bestDistance = distance;
+            popup.area = area;
         }
     }
 
     m_popups.push_back(popup);
 }
 
-void PopupManager::ajouterInsecte()
+void PopupManager::addInsect()
 {
-    const int numero = m_insectesCharges[std::rand() % m_insectesCharges.size()];
-    const sf::IntRect visible = zoneVisible(m_insectes[numero]);
-    const float echelle = LARGEURS_INSECTES[numero] / visible.width;
+    const int insectIndex = m_loadedInsects[std::rand() % m_loadedInsects.size()];
+    const sf::IntRect visible = visibleBounds(m_insects[insectIndex]);
+    const float scale = INSECT_WIDTHS[insectIndex] / visible.width;
 
-    m_insecte = sf::Sprite(m_insectes[numero], visible);
-    m_insecte.setOrigin(visible.width / 2.f, visible.height / 2.f);
-    m_insecte.setScale(echelle, echelle);
+    m_insect = sf::Sprite(m_insects[insectIndex], visible);
+    m_insect.setOrigin(visible.width / 2.f, visible.height / 2.f);
+    m_insect.setScale(scale, scale);
 
-    m_cibleInsecte.x = hasard(ZONE_INSECTES.left, ZONE_INSECTES.left + ZONE_INSECTES.width);
-    m_cibleInsecte.y = hasard(ZONE_INSECTES.top, ZONE_INSECTES.top + ZONE_INSECTES.height);
+    m_insectTarget.x = randomRange(INSECT_AREA.left, INSECT_AREA.left + INSECT_AREA.width);
+    m_insectTarget.y = randomRange(INSECT_AREA.top, INSECT_AREA.top + INSECT_AREA.height);
 
     // Both insects look to the left on their image, so they come from the right
-    m_insecte.setPosition(TAILLE_VUE.x + LARGEURS_INSECTES[numero], m_cibleInsecte.y - 150.f);
-    m_ageInsecte = 0.f;
-    m_etatInsecte = ARRIVE;
+    m_insect.setPosition(VIEW_SIZE.x + INSECT_WIDTHS[insectIndex], m_insectTarget.y - 150.f);
+    m_insectAge = 0.f;
+    m_insectState = APPROACHING;
 }
 
-void PopupManager::deplacerInsecte(float dt)
+void PopupManager::moveInsect(float dt)
 {
-    m_ageInsecte += dt;
+    m_insectAge += dt;
 
-    if (m_etatInsecte == ARRIVE)
+    if (m_insectState == APPROACHING)
     {
-        const sf::Vector2f reste = m_cibleInsecte - m_insecte.getPosition();
-        const float distance = std::sqrt(reste.x * reste.x + reste.y * reste.y);
-        const float pas = VITESSE_ARRIVEE * dt;
+        const sf::Vector2f remaining = m_insectTarget - m_insect.getPosition();
+        const float distance = std::sqrt(remaining.x * remaining.x + remaining.y * remaining.y);
+        const float rowSpacing = APPROACH_SPEED * dt;
 
-        if (distance <= pas)
+        if (distance <= rowSpacing)
         {
-            m_insecte.setPosition(m_cibleInsecte);
-            m_etatInsecte = POSE;
+            m_insect.setPosition(m_insectTarget);
+            m_insectState = LANDED;
         }
         else
         {
-            m_insecte.move(reste * (pas / distance));
+            m_insect.move(remaining * (rowSpacing / distance));
         }
-        m_insecte.setRotation(10.f * std::sin(m_ageInsecte * 14.f));   // it wobbles while flying
+        m_insect.setRotation(10.f * std::sin(m_insectAge * 14.f));   // it wobbles while flying
     }
-    else if (m_etatInsecte == POSE)
+    else if (m_insectState == LANDED)
     {
-        m_insecte.setRotation(3.f * std::sin(m_ageInsecte * 3.f));     // it barely moves
+        m_insect.setRotation(3.f * std::sin(m_insectAge * 3.f));     // it barely moves
     }
-    else if (m_etatInsecte == FUITE)
+    else if (m_insectState == FLEEING)
     {
-        m_insecte.move(-0.8f * VITESSE_FUITE * dt, -0.6f * VITESSE_FUITE * dt);
+        m_insect.move(-0.8f * ESCAPE_SPEED * dt, -0.6f * ESCAPE_SPEED * dt);
 
-        const sf::FloatRect limites = m_insecte.getGlobalBounds();
-        if (limites.left + limites.width < 0.f || limites.top + limites.height < 0.f)
+        const sf::FloatRect bounds = m_insect.getGlobalBounds();
+        if (bounds.left + bounds.width < 0.f || bounds.top + bounds.height < 0.f)
         {
-            m_etatInsecte = ABSENT;
+            m_insectState = ABSENT;
         }
     }
 }
@@ -311,73 +311,73 @@ void PopupManager::draw(sf::RenderWindow& window) const
 {
     for (const Popup& popup : m_popups)
     {
-        dessinerPopup(window, popup);
+        drawPopup(window, popup);
     }
 
     // On top of the popups: hidden behind them, the insect would hardly be visible
-    if (m_etatInsecte != ABSENT)
+    if (m_insectState != ABSENT)
     {
-        window.draw(m_insecte);
+        window.draw(m_insect);
     }
 }
 
-void PopupManager::dessinerPopup(sf::RenderWindow& window, const Popup& popup) const
+void PopupManager::drawPopup(sf::RenderWindow& window, const Popup& popup) const
 {
     const Message& message = MESSAGES[popup.message];
-    const sf::Vector2f coin(popup.zone.left, popup.zone.top);
-    const sf::Color fonce(40, 44, 62);
+    const sf::Vector2f corner(popup.area.left, popup.area.top);
+    const sf::Color dark(40, 44, 62);
 
     // Shadow, window, title bar
-    sf::RectangleShape rectangle(TAILLE_POPUP);
-    rectangle.setPosition(coin + sf::Vector2f(8.f, 10.f));
+    sf::RectangleShape rectangle(POPUP_SIZE);
+    rectangle.setPosition(corner + sf::Vector2f(8.f, 10.f));
     rectangle.setFillColor(sf::Color(0, 0, 0, 110));
     window.draw(rectangle);
 
-    rectangle.setPosition(coin);
+    rectangle.setPosition(corner);
     rectangle.setFillColor(sf::Color(248, 248, 252));
     rectangle.setOutlineThickness(3.f);
-    rectangle.setOutlineColor(fonce);
+    rectangle.setOutlineColor(dark);
     window.draw(rectangle);
 
-    sf::RectangleShape barre(sf::Vector2f(TAILLE_POPUP.x, HAUTEUR_TITRE));
-    barre.setPosition(coin);
-    barre.setFillColor(fonce);
-    window.draw(barre);
+    sf::RectangleShape bar(sf::Vector2f(POPUP_SIZE.x, TITLE_HEIGHT));
+    bar.setPosition(corner);
+    bar.setFillColor(dark);
+    window.draw(bar);
 
-    sf::Text titre(message.titre, m_fontGras, 25);
-    titre.setPosition(coin + sf::Vector2f(18.f, 8.f));
-    titre.setFillColor(sf::Color::White);
-    window.draw(titre);
+    sf::Text title(message.title, m_boldFont, 25);
+    title.setPosition(corner + sf::Vector2f(18.f, 8.f));
+    title.setFillColor(sf::Color::White);
+    window.draw(title);
 
     // Red cross. It is only decorative: a click anywhere on the popup closes it.
-    const sf::Vector2f tailleCroix(36.f, 34.f);
-    const sf::Vector2f coinCroix = coin + sf::Vector2f(TAILLE_POPUP.x - tailleCroix.x - 10.f, 7.f);
-    sf::RectangleShape bouton(tailleCroix);
-    bouton.setPosition(coinCroix);
-    bouton.setFillColor(sf::Color(210, 45, 75));
-    window.draw(bouton);
+    const sf::Vector2f closeSize(36.f, 34.f);
+    const sf::Vector2f closeCorner = corner + sf::Vector2f(POPUP_SIZE.x - closeSize.x - 10.f, 7.f);
+    sf::RectangleShape button(closeSize);
+    button.setPosition(closeCorner);
+    button.setFillColor(sf::Color(210, 45, 75));
+    window.draw(button);
 
-    sf::RectangleShape trait(sf::Vector2f(24.f, 4.f));
-    trait.setOrigin(12.f, 2.f);
-    trait.setPosition(coinCroix + tailleCroix / 2.f);
-    trait.setFillColor(sf::Color::White);
-    trait.setRotation(45.f);
-    window.draw(trait);
-    trait.setRotation(-45.f);
-    window.draw(trait);
+    sf::RectangleShape stroke(sf::Vector2f(24.f, 4.f));
+    stroke.setOrigin(12.f, 2.f);
+    stroke.setPosition(closeCorner + closeSize / 2.f);
+    stroke.setFillColor(sf::Color::White);
+    stroke.setRotation(45.f);
+    window.draw(stroke);
+    stroke.setRotation(-45.f);
+    window.draw(stroke);
 
     // Icon on the left, message on the right
-    const sf::Texture& texture = m_icones[message.icone];
+    const sf::Texture& texture = m_icons[message.icon];
     if (texture.getSize().x > 0)
     {
-        sf::Sprite icone(texture);
-        icone.setScale(TAILLE_ICONE / texture.getSize().x, TAILLE_ICONE / texture.getSize().y);
-        icone.setPosition(coin + sf::Vector2f(22.f, HAUTEUR_TITRE + 14.f));
-        window.draw(icone);
+        sf::Sprite icon(texture);
+        icon.setScale(ICON_SIZE / texture.getSize().x, ICON_SIZE / texture.getSize().y);
+        icon.setPosition(corner + sf::Vector2f(22.f, TITLE_HEIGHT + 14.f));
+        window.draw(icon);
     }
 
-    sf::Text texte(message.texte, m_font, 28);
-    texte.setPosition(coin + sf::Vector2f(185.f, 92.f));
-    texte.setFillColor(sf::Color(30, 30, 40));
-    window.draw(texte);
+    sf::Text text(message.text, m_font, 28);
+    text.setPosition(corner + sf::Vector2f(185.f, 92.f));
+    text.setFillColor(sf::Color(30, 30, 40));
+    window.draw(text);
 }

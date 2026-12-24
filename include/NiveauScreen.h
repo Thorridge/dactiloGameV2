@@ -1,5 +1,5 @@
-#ifndef NIVEAUSCREEN_H
-#define NIVEAUSCREEN_H
+#ifndef LEVELSCREEN_H
+#define LEVELSCREEN_H
 
 #include <SFML/Audio.hpp>
 #include <SFML/Graphics.hpp>
@@ -10,21 +10,21 @@
 #include "TypingTest.h"
 
 // =============================================================================
-// NiveauScreen = the BASE of every level.
+// LevelScreen = the BASE of every level.
 //
 // A level is a screen with:
 //   - the decor assets/images/fond_level.png, which contains three boxes at the top
-//     ("Temps restant", "Combo actuel", "Score actuel"), a big frame for the text
+//     ("Time remaining", "Current combo", "Current score"), a big frame for the text
 //     to type, and a lower frame used as a status bar
-//   - a "Retour" button (assets/images/bouton_retour.png) to go back to level selection
+//   - a "Back" button (assets/images/bouton_retour.png) to go back to level selection
 //   - a text to type, picked at random in assets/textes.json among the texts of THIS level
-//   - a countdown in the "Temps restant" box (the level ends when it reaches 0)
+//   - a countdown in the "Time remaining" box (the level ends when it reaches 0)
 //   - All levels: a timed score challenge with a start and result panel
 //   - in the lower frame: the errors and a progress bar, then the result at the end
-//   - the constraints of the difficulty, which add up (see demarrer()):
-//       FACILE    : a hair on the screen
-//       MOYEN     : popups and insects (PopupManager) + a buzzer at every mistake
-//       DIFFICILE : all constraints, and a mistake sends the player two words back
+//   - the constraints of the difficulty, which add up (see start()):
+//       EASY    : a hair on the screen
+//       MEDIUM     : popups and insects (PopupManager) + a buzzer at every mistake
+//       HARD : all constraints, and a mistake sends the player two words back
 //
 // All of this is already done here. To create a new level we rewrite nothing: we copy
 // Niveau1Screen.h (see that file) and add texts in the JSON. The particularities of a
@@ -32,97 +32,97 @@
 //
 // Coordinates: the screen is the logical 1920 x 1080 view (see Outils.h). The positions
 // of the boxes were measured on the 1672 x 941 background image and converted with
-// rectSurEcran().
+// screenRect().
 // =============================================================================
-class NiveauScreen
+class LevelScreen
 {
 public:
-    // numero = level number (1, 2, 3...). It determines the time limit.
-    // windowSize = size of the logical screen (TAILLE_VUE converted to integers).
-    NiveauScreen(int numero, const sf::Font& font, const sf::Vector2u& windowSize);
-    virtual ~NiveauScreen() {}
+    // levelNumber = level number (1, 2, 3...). It determines the time limit.
+    // windowSize = size of the logical screen (VIEW_SIZE converted to integers).
+    LevelScreen(int levelNumber, const sf::Font& font, const sf::Vector2u& windowSize);
+    virtual ~LevelScreen() {}
 
-    // Loads the background, the Retour button, the bold font and the texts.
+    // Loads the background, the Back button, the bold font and the texts.
     // To be called once, at startup.
-    bool chargerRessources();
+    bool loadResources();
 
     // To be called every time the player ENTERS the level: picks a new text.
-    void demarrer(Difficulte difficulte, const GameConfig& config);
+    void start(Difficulty difficulty, const GameConfig& config);
 
 
     // To be called every frame: watches the countdown and moves the popups.
     void update();
 
-    // Returns true if the player clicked on "Retour".
+    // Returns true if the player clicked on "Back".
     bool handleEvent(const sf::Event& event, const sf::RenderWindow& window);
 
     void draw(sf::RenderWindow& window) const;
 
-    bool reussi() const { return m_phase == Phase::Reussi; }
+    bool hasWon() const { return m_phase == Phase::Won; }
 
 protected:
     // ---- Extension points: override them in a special level ----
 
-    // Time limit of the level, in seconds. Shown in the "Temps restant" box.
-    virtual float tempsLimite() const { return 100.f - 10.f * m_numero; }
+    // Time limit of the level, in seconds. Shown in the "Time remaining" box.
+    virtual float timeLimit() const { return 100.f - 10.f * m_levelNumber; }
 
     // Called at the start of every game (after the text has been chosen).
-    virtual void onDemarrage() {}
+    virtual void onStart() {}
 
     // Called once on victory.
-    virtual void onTermine() {}
+    virtual void onFinish() {}
 
     // To draw an extra element (decor, lives...). Drawn last.
-    virtual void dessinerSpecifique(sf::RenderWindow& window) const { (void)window; }
+    virtual void drawExtras(sf::RenderWindow& window) const { (void)window; }
 
     // Read access for special levels
-    int numero() const { return m_numero; }
+    int levelNumber() const { return m_levelNumber; }
     const TypingTest& typing() const { return m_typing; }
-    unsigned int taille(float tailleSurImage) const;       // font size adapted to the screen
-    sf::Vector2f positionSurEcran(float x, float y) const; // position measured on the image -> screen
+    unsigned int scaledFontSize(float imageSize) const;       // font size adapted to the screen
+    sf::Vector2f screenPosition(float x, float y) const; // position measured on the image -> screen
 
 private:
-    enum class Phase { Attente, EnCours, Reussi, TexteEpuise, TempsEcoule };
-    bool resultatVisible() const { return m_phase != Phase::Attente && m_phase != Phase::EnCours; }
-    void terminerDefi(Phase resultat);
-    void dessinerPanneau(sf::RenderWindow& window) const;
-    sf::FloatRect boutonChoix() const;
+    enum class Phase { Waiting, Running, Won, TextExhausted, TimeUp };
+    bool isResultVisible() const { return m_phase != Phase::Waiting && m_phase != Phase::Running; }
+    void finishChallenge(Phase result);
+    void drawPanel(sf::RenderWindow& window) const;
+    sf::FloatRect levelSelectionButton() const;
 
-    void dessinerChamps(sf::RenderWindow& window) const;      // time / combo / score boxes
-    void dessinerTexteDansChamp(sf::RenderWindow& window, const std::string& valeur,
-                                const sf::FloatRect& champ) const;
-    void dessinerBarreEtat(sf::RenderWindow& window) const;   // lower frame
-    void dessinerMessageCentre(sf::RenderWindow& window, const sf::String& message,
-                               const sf::Font& font, float tailleImage, const sf::Color& couleur,
-                               float yImage) const;
-    float tempsRestant() const;
+    void drawFields(sf::RenderWindow& window) const;      // time / combo / score boxes
+    void drawFieldText(sf::RenderWindow& window, const std::string& value,
+                                const sf::FloatRect& field) const;
+    void drawStatusBar(sf::RenderWindow& window) const;   // lower frame
+    void drawCenteredMessage(sf::RenderWindow& window, const sf::String& message,
+                               const sf::Font& font, float imageSize, const sf::Color& color,
+                               float imageY) const;
+    float remainingTime() const;
 
-    int m_numero;
+    int m_levelNumber;
     const sf::Font& m_font;
     sf::Vector2u m_windowSize;
 
-    sf::Font m_fontGras;
-    sf::Texture m_fondTexture;
-    sf::Sprite m_fondSprite;
-    sf::Texture m_retourTexture;
-    sf::Sprite m_retourSprite;
+    sf::Font m_boldFont;
+    sf::Texture m_backgroundTexture;
+    sf::Sprite m_backgroundSprite;
+    sf::Texture m_backTexture;
+    sf::Sprite m_backSprite;
 
-    sf::Texture m_cheveuTexture;
-    sf::Sprite m_cheveuSprite;
-    sf::SoundBuffer m_buzzerSon;
+    sf::Texture m_hairTexture;
+    sf::Sprite m_hairSprite;
+    sf::SoundBuffer m_buzzerBuffer;
     sf::Sound m_buzzer;
 
-    sf::FloatRect m_boutonRetour;
-    sf::FloatRect m_zoneTexte;
-    sf::FloatRect m_champTemps;
-    sf::FloatRect m_champCombo;
-    sf::FloatRect m_champScore;
+    sf::FloatRect m_backButton;
+    sf::FloatRect m_textArea;
+    sf::FloatRect m_timeField;
+    sf::FloatRect m_comboField;
+    sf::FloatRect m_scoreField;
 
-    std::vector<std::string> m_textes[NB_DIFFICULTES];   // one list of texts per difficulty
-    int m_dernierTexte;
-    Difficulte m_difficulte;
+    std::vector<std::string> m_texts[DIFFICULTY_COUNT];   // one list of texts per difficulty
+    int m_lastTextIndex;
+    Difficulty m_difficulty;
 
-    Phase m_phase = Phase::Attente;
+    Phase m_phase = Phase::Waiting;
     float m_score = 0.f;
     float m_combo = 1.f;
 

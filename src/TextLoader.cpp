@@ -4,48 +4,48 @@
 #include <fstream>
 #include <iostream>
 
-bool chargerTextes(const std::string& chemin, const std::string& difficulte, std::vector<std::string>& textes)
+bool loadTexts(const std::string& path, const std::string& difficulty, std::vector<std::string>& texts)
 {
-    textes.clear();
+    texts.clear();
 
-    std::ifstream fichier(chemin);
-    if (!fichier)
+    std::ifstream file(path);
+    if (!file)
     {
-        std::cout << "Impossible d'ouvrir " << chemin << std::endl;
+        std::cout << "Could not open " << path << std::endl;
         return false;
     }
 
     // allow_exceptions = false: if the JSON is broken we get a "discarded" value
     // instead of a crash.
-    nlohmann::json donnees = nlohmann::json::parse(fichier, nullptr, false);
-    if (donnees.is_discarded() || !donnees.is_object()
-        || !donnees.contains(difficulte) || !donnees[difficulte].is_object()
-        || !donnees[difficulte].contains("extraits"))
+    nlohmann::json data = nlohmann::json::parse(file, nullptr, false);
+    if (data.is_discarded() || !data.is_object()
+        || !data.contains(difficulty) || !data[difficulty].is_object()
+        || !data[difficulty].contains("extraits"))
     {
-        std::cout << "Fichier JSON invalide : " << chemin << std::endl;
+        std::cout << "Invalid JSON file: " << path << std::endl;
         return false;
     }
 
-    for (const auto& extrait : donnees[difficulte]["extraits"])
+    for (const auto& excerpt : data[difficulty]["extraits"])
     {
-        if (!extrait.is_object() || !extrait.contains("texte") || !extrait["texte"].is_string())
+        if (!excerpt.is_object() || !excerpt.contains("texte") || !excerpt["texte"].is_string())
         {
             continue;
         }
 
-        std::string texte = extrait["texte"].get<std::string>();
+        std::string text = excerpt["texte"].get<std::string>();
         // The player cannot type a line break: replace it with a space
-        std::replace(texte.begin(), texte.end(), '\n', ' ');
+        std::replace(text.begin(), text.end(), '\n', ' ');
 
-        if (!texte.empty())
+        if (!text.empty())
         {
-            textes.push_back(texte);
+            texts.push_back(text);
         }
     }
 
-    if (textes.empty())
+    if (texts.empty())
     {
-        std::cout << "Aucun texte pour la difficulte " << difficulte << " dans " << chemin << std::endl;
+        std::cout << "No text for difficulty " << difficulty << " in " << path << std::endl;
         return false;
     }
 

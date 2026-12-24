@@ -17,37 +17,37 @@ public:
     IntroVideo();
     ~IntroVideo();
 
-    bool charger(const char* cheminVideo, const char* cheminSon, const sf::Vector2f& tailleVue,
-                 const sf::Font& police);
-    void demarrer(float volume);
+    bool load(const char* videoPath, const char* audioPath, const sf::Vector2f& viewSize,
+                 const sf::Font& font);
+    void start(float volume);
     void update();
-    void arreter();
-    bool estFinie() const;
+    void stop();
+    bool isFinished() const;
     void draw(sf::RenderWindow& window) const;
 
-    // "Passer" (skip) button (coordinates of the 1920x1080 view).
-    void survoler(const sf::Vector2f& souris);
-    bool clicSurPasser(const sf::Vector2f& souris) const;
+    // "Skip" (skip) button (coordinates of the 1920x1080 view).
+    void updateHover(const sf::Vector2f& mousePosition);
+    bool isSkipClicked(const sf::Vector2f& mousePosition) const;
 
 private:
     // Not copyable (it owns the decoder): declared but never defined
     IntroVideo(const IntroVideo&);
     IntroVideo& operator=(const IntroVideo&);
 
-    float opaciteBouton() const;
-    void dessinerBouton(sf::RenderWindow& window) const;
+    float buttonOpacity() const;
+    void drawButton(sf::RenderWindow& window) const;
 
-    const sf::Font* m_police;
-    sf::FloatRect m_boutonPasser;
-    bool m_survol;
+    const sf::Font* m_font;
+    sf::FloatRect m_skipButton;
+    bool m_hovered;
 
     plm_t* m_plm;
-    sf::Music m_son;
+    sf::Music m_audio;
     sf::Texture m_texture;
     sf::Sprite m_sprite;
     std::vector<sf::Uint8> m_pixels;
-    double m_tempsImageSuivante;
-    bool m_finie;
+    double m_nextFrameTime;
+    bool m_finished;
 };
 
 #endif
