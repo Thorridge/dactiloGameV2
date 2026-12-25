@@ -11,6 +11,7 @@
 #include "Level3Screen.h"
 #include "Level4Screen.h"
 #include "Level5Screen.h"
+#include "ResourceFactory.h"
 #include "SettingsScreen.h"
 
 // The game: owns the window and switches between the screens (see enum GameState).
@@ -49,6 +50,10 @@ private:
     int m_levelNumber;
     GameConfig m_config;
     sf::Font m_font;
+
+    // Flyweight factory: owns the images, the font, the sound and the texts shared by the levels.
+    // Declared BEFORE the screens, so that it is destroyed after them (they point to its content).
+    ResourceFactory m_resources;
 
     // A full-screen background image
     struct Background

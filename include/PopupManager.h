@@ -3,6 +3,7 @@
 
 #include <SFML/Graphics.hpp>
 #include <vector>
+#include "ResourceFactory.h"
 
 // =============================================================================
 // PopupManager = the distractions that hide the text: fake notifications and insects.
@@ -17,11 +18,11 @@
 class PopupManager
 {
 public:
-    PopupManager(const sf::Font& font, const sf::Font& boldFont);
+    explicit PopupManager(const sf::Font& font);
 
-    // Loads the images of assets/images/popUps/. A missing image is reported in the
-    // console, but the game stays playable.
-    void loadResources();
+    // Asks the factory for the images of assets/images/popUps/ (shared by all the levels).
+    // A missing image is reported in the console, but the game stays playable.
+    void loadResources(ResourceFactory& resources);
 
     // To be called at the start of every game. "active" = false: nothing ever appears.
     // "delayFactor" > 1 makes the distractions rarer.
@@ -56,10 +57,11 @@ private:
     bool isMessageVisible(int message) const;
 
     const sf::Font& m_font;
-    const sf::Font& m_boldFont;
 
-    sf::Texture m_icons[ICON_COUNT];
-    sf::Texture m_insects[INSECT_COUNT];
+    // Shared resources, owned by ResourceFactory (nullptr = file not found)
+    const sf::Font* m_boldFont;
+    const sf::Texture* m_icons[ICON_COUNT];
+    const sf::Texture* m_insects[INSECT_COUNT];
     std::vector<int> m_loadedInsects;   // indexes of the insects whose image was found
 
     bool m_active;

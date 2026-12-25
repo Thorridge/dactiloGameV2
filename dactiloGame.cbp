@@ -67,6 +67,7 @@
 		<Unit filename="include/ScreenUtils.h" />
 		<Unit filename="include/SettingsScreen.h" />
 		<Unit filename="include/PopupManager.h" />
+		<Unit filename="include/ResourceFactory.h" />
 		<Unit filename="include/pl_mpeg.h" />
 		<Unit filename="include/TextLoader.h" />
 		<Unit filename="include/TypingTest.h" />
@@ -76,6 +77,7 @@
 		<Unit filename="src/LevelScreen.cpp" />
 		<Unit filename="src/SettingsScreen.cpp" />
 		<Unit filename="src/PopupManager.cpp" />
+		<Unit filename="src/ResourceFactory.cpp" />
 		<Unit filename="src/TextLoader.cpp" />
 		<Unit filename="src/TypingTest.cpp" />
 		<Unit filename="src/main.cpp" />

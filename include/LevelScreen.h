@@ -7,6 +7,7 @@
 #include <vector>
 #include "GameConfig.h"
 #include "PopupManager.h"
+#include "ResourceFactory.h"
 #include "TypingTest.h"
 
 // =============================================================================
@@ -42,9 +43,10 @@ public:
     LevelScreen(int levelNumber, const sf::Font& font, const sf::Vector2u& windowSize);
     virtual ~LevelScreen() {}
 
-    // Loads the background, the Back button, the bold font and the texts.
+    // Asks the factory for the background, the Back button, the bold font, the texts...
+    // The five levels share the same objects (Flyweight, see ResourceFactory.h).
     // To be called once, at startup.
-    bool loadResources();
+    bool loadResources(ResourceFactory& resources);
 
     // To be called every time the player ENTERS the level: picks a new text.
     void start(Difficulty difficulty, const GameConfig& config);
@@ -101,15 +103,12 @@ private:
     const sf::Font& m_font;
     sf::Vector2u m_windowSize;
 
-    sf::Font m_boldFont;
-    sf::Texture m_backgroundTexture;
+    // Extrinsic state: each level has its own sprites and sound (position, scale, volume...).
+    // They only point to the textures and to the sound buffer shared by the factory.
+    const sf::Font* m_boldFont;   // shared, owned by ResourceFactory
     sf::Sprite m_backgroundSprite;
-    sf::Texture m_backTexture;
     sf::Sprite m_backSprite;
-
-    sf::Texture m_hairTexture;
     sf::Sprite m_hairSprite;
-    sf::SoundBuffer m_buzzerBuffer;
     sf::Sound m_buzzer;
 
     sf::FloatRect m_backButton;
@@ -118,7 +117,7 @@ private:
     sf::FloatRect m_comboField;
     sf::FloatRect m_scoreField;
 
-    std::vector<std::string> m_texts[DIFFICULTY_COUNT];   // one list of texts per difficulty
+    const std::vector<std::string>* m_texts[DIFFICULTY_COUNT];   // one list per difficulty, shared (ResourceFactory)
     int m_lastTextIndex;
     Difficulty m_difficulty;
 

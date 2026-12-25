@@ -129,14 +129,15 @@ bool Game::init()
         return false;
     }
 
-    // Each screen loads its own images
+    // The levels and the boss share their resources through the factory (Flyweight)
     if (!m_settingsScreen.loadResources() ||
-        !m_level1.loadResources() || !m_level2.loadResources() ||
-        !m_level3.loadResources() || !m_level4.loadResources() ||
-        !m_level5.loadResources() || !m_boss.loadResources())
+        !m_level1.loadResources(m_resources) || !m_level2.loadResources(m_resources) ||
+        !m_level3.loadResources(m_resources) || !m_level4.loadResources(m_resources) ||
+        !m_level5.loadResources(m_resources) || !m_boss.loadResources(m_resources))
     {
         return false;
     }
+    m_resources.printStatistics();   // shows the effect of the Flyweight in the console
 
     // Without the intro the game is still playable: we go straight to the menu.
     if (m_intro.load("assets/video/intro.mpg", "assets/video/intro.ogg", VIEW_SIZE, m_font))

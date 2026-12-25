@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include <vector>
+#include "ResourceFactory.h"
 
 // =============================================================================
 // BossScreen = the final fight against Orlando O.
@@ -27,7 +28,8 @@ public:
     BossScreen(const sf::Font& font, const sf::Vector2u& windowSize);
 
     // Loads the background, the bold font and the codes. To be called once, at startup.
-    bool loadResources();
+    // The bold font is shared with the levels (Flyweight, see ResourceFactory.h).
+    bool loadResources(ResourceFactory& resources);
 
     // To be called every time the player enters the boss room: starts a new fight.
     void start(float textScale);
@@ -70,8 +72,7 @@ private:
 
     const sf::Font& m_font;   // owned by Game, shared by all the screens
     sf::Vector2u m_windowSize;
-    sf::Font m_boldFont;
-    sf::Texture m_backgroundTexture;
+    const sf::Font* m_boldFont;   // shared, owned by ResourceFactory
     sf::Sprite m_backgroundSprite;
 
     std::vector<std::string> m_codes;

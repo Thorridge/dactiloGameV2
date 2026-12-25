@@ -1,6 +1,5 @@
 #include "LevelScreen.h"
 #include "ScreenUtils.h"
-#include "TextLoader.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -45,95 +44,81 @@ LevelScreen::LevelScreen(int levelNumber, const sf::Font& font, const sf::Vector
     : m_levelNumber(levelNumber)
     , m_font(font)
     , m_windowSize(windowSize)
+    , m_boldFont(nullptr)   // set in loadResources(), like the texts
     , m_backButton(0.f, 0.f, 0.f, 0.f)   // set in loadResources(), once the image size is known
     , m_textArea(screenRect(TEXT_X, TEXT_Y, TEXT_WIDTH, TEXT_HEIGHT, windowSize))
     , m_timeField(screenRect(TIME_X, TIME_Y, TIME_WIDTH, TIME_HEIGHT, windowSize))
     , m_comboField(screenRect(COMBO_X, COMBO_Y, COMBO_WIDTH, COMBO_HEIGHT, windowSize))
     , m_scoreField(screenRect(SCORE_X, SCORE_Y, SCORE_WIDTH, SCORE_HEIGHT, windowSize))
+    , m_texts()
     , m_lastTextIndex(-1)
     , m_difficulty(MEDIUM)
     , m_typing(font)
-    , m_popups(font, m_boldFont)
+    , m_popups(font)
 {
 }
 
-bool LevelScreen::loadResources()
+bool LevelScreen::loadResources(ResourceFactory& resources)
 {
-    // Background: stretched over the whole logical screen
-    if (!m_backgroundTexture.loadFromFile("assets/images/fond_level.png"))
+    // The factory returns shared objects: only the first level really loads the files.
+    const sf::Texture* background = resources.getTexture("assets/images/fond_level.png");
+    const sf::Texture* back = resources.getTexture("assets/images/bouton_retour.png");
+    m_boldFont = resources.getFont("assets/fonts/arialbd.ttf");
+    if (!background || !back || !m_boldFont)
     {
-        std::cout << "Could not load fond_level.png" << std::endl;
         return false;
     }
-    m_backgroundSprite.setTexture(m_backgroundTexture);
+
+    // Background: stretched over the whole logical screen
+    m_backgroundSprite.setTexture(*background);
     m_backgroundSprite.setScale(
-        static_cast<float>(m_windowSize.x) / m_backgroundTexture.getSize().x,
-        static_cast<float>(m_windowSize.y) / m_backgroundTexture.getSize().y
+        static_cast<float>(m_windowSize.x) / background->getSize().x,
+        static_cast<float>(m_windowSize.y) / background->getSize().y
     );
 
     // Back button: a transparent PNG placed between the time box and the combo box.
     // The clickable rectangle is exactly the one covered by the image.
-    if (!m_backTexture.loadFromFile("assets/images/bouton_retour.png"))
-    {
-        std::cout << "Could not load bouton_retour.png" << std::endl;
-        return false;
-    }
     m_backButton = screenRect(BACK_X, BACK_Y,
-                                  static_cast<float>(m_backTexture.getSize().x),
-                                  static_cast<float>(m_backTexture.getSize().y), m_windowSize);
-    m_backSprite.setTexture(m_backTexture);
+                              static_cast<float>(back->getSize().x),
+                              static_cast<float>(back->getSize().y), m_windowSize);
+    m_backSprite.setTexture(*back);
     m_backSprite.setPosition(m_backButton.left, m_backButton.top);
     m_backSprite.setScale(
-        m_backButton.width / m_backTexture.getSize().x,
-        m_backButton.height / m_backTexture.getSize().y
+        m_backButton.width / back->getSize().x,
+        m_backButton.height / back->getSize().y
     );
 
-    if (!m_boldFont.loadFromFile("assets/fonts/arialbd.ttf"))
-    {
-        std::cout << "Could not load arialbd.ttf" << std::endl;
-        return false;
-    }
-
     // Constraints. The game stays playable if one of these files is missing.
-    if (m_hairTexture.loadFromFile("assets/images/popUps/popUp_cheuveux.png"))
+    if (const sf::Texture* hair = resources.getTexture("assets/images/popUps/popUp_cheuveux.png", true))
     {
-        m_hairTexture.setSmooth(true);
-        const float scale = HAIR_WIDTH / m_hairTexture.getSize().x;
-        m_hairSprite.setTexture(m_hairTexture, true);
+        const float scale = HAIR_WIDTH / hair->getSize().x;
+        m_hairSprite.setTexture(*hair, true);
         m_hairSprite.setScale(scale, scale);
         m_hairSprite.setPosition(HAIR_X, HAIR_Y);
     }
-    else
+
+    if (const sf::SoundBuffer* buzzer = resources.getSoundBuffer("assets/sounds/buzzer.wav"))
     {
-        std::cout << "Could not load popUp_cheuveux.png" << std::endl;
+        m_buzzer.setBuffer(*buzzer);
     }
 
-    if (m_buzzerBuffer.loadFromFile("assets/sounds/buzzer.wav"))
-    {
-        m_buzzer.setBuffer(m_buzzerBuffer);
-    }
-    else
-    {
-        std::cout << "Could not load buzzer.wav" << std::endl;
-    }
-
-    m_popups.loadResources();
+    m_popups.loadResources(resources);
 
     // Texts of each difficulty (assets/textes.json)
-    return loadTexts("assets/textes.json", "facile", m_texts[EASY])
-        && loadTexts("assets/textes.json", "moyen", m_texts[MEDIUM])
-        && loadTexts("assets/textes.json", "difficile", m_texts[HARD]);
+    m_texts[EASY] = resources.getTexts("assets/textes.json", "facile");
+    m_texts[MEDIUM] = resources.getTexts("assets/textes.json", "moyen");
+    m_texts[HARD] = resources.getTexts("assets/textes.json", "difficile");
+    return m_texts[EASY] && m_texts[MEDIUM] && m_texts[HARD];
 }
 
 void LevelScreen::start(Difficulty difficulty, const GameConfig& config)
 {
     m_difficulty = difficulty;
-    const std::vector<std::string>& texts = m_texts[m_difficulty];
-
-    if (texts.empty())
+    if (!m_texts[m_difficulty] || m_texts[m_difficulty]->empty())
     {
         return;
     }
+    const std::vector<std::string>& texts = *m_texts[m_difficulty];
 
     // Pick a random text, different from the previous one when there are several
     int index;
@@ -289,7 +274,7 @@ void LevelScreen::drawFieldText(sf::RenderWindow& window, const std::string& val
                                           const sf::FloatRect& field) const
 {
     sf::Text text;
-    text.setFont(m_boldFont);
+    text.setFont(*m_boldFont);
     text.setCharacterSize(scaledFontSize(38.f));
     text.setFillColor(BROWN);
     text.setString(value);
@@ -381,7 +366,7 @@ void LevelScreen::drawPanel(sf::RenderWindow& window) const
     };
     const auto drawLine = [&](const sf::String& text, float y, float textSize, bool bold)
     {
-        drawCenteredMessage(window, text, bold ? m_boldFont : m_font,
+        drawCenteredMessage(window, text, bold ? *m_boldFont : m_font,
                               textSize, ink, y);
     };
 
@@ -408,10 +393,10 @@ void LevelScreen::drawPanel(sf::RenderWindow& window) const
         };
         drawRuleText(window, sf::String("Niveau ") + std::to_string(m_levelNumber) + " - " + names[m_difficulty]
                       + L"    |    Objectif : " + std::to_string(TARGET_SCORE) + L" points    |    " + formatNumber(timeLimit()) + L" s",
-                      m_boldFont, font + 4, ink, screenRect(245, top, 1185, titleHeight, m_windowSize));
+                      *m_boldFont, font + 4, ink, screenRect(245, top, 1185, titleHeight, m_windowSize));
         const auto drawRule = [&](int row, const sf::String& content, bool bold)
         {
-            drawRuleText(window, content, bold ? m_boldFont : m_font, font, ink,
+            drawRuleText(window, content, bold ? *m_boldFont : m_font, font, ink,
                           screenRect(245, top + titleHeight + 7 + row * rowSpacing, 1185, rowSpacing, m_windowSize));
         };
         drawRule(0, languages[m_difficulty], false);

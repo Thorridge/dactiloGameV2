@@ -50,6 +50,8 @@ SFML-2.5.1/  SFML (include, lib, DLLs)
   played by `sf::Music`; the picture follows the sound to stay in sync). SFML has no video support.
 - `TypingTest`: the typing engine (colors, errors, timer), shared by all levels.
 - `PopupManager`: the popups and the insects that hide the text.
+- `ResourceFactory`: Flyweight design pattern. Loads each image, font, sound and list of texts once, and shares it
+  between the five levels and the boss. The numbers are printed in the console at startup.
 - `TextLoader`: reads `assets/textes.json`.
 
 ## Texts (assets/textes.json)

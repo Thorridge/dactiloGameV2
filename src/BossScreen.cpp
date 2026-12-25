@@ -49,30 +49,27 @@ namespace
 BossScreen::BossScreen(const sf::Font& font, const sf::Vector2u& windowSize)
     : m_font(font)
     , m_windowSize(windowSize)
+    , m_boldFont(nullptr)   // set in loadResources()
     , m_state(FIGHTING)
     , m_attemptsLeft(MAX_ATTEMPTS)
     , m_timerStarted(false)
 {
 }
 
-bool BossScreen::loadResources()
+bool BossScreen::loadResources(ResourceFactory& resources)
 {
-    if (!m_backgroundTexture.loadFromFile("assets/images/fond_boss_final.png"))
+    const sf::Texture* background = resources.getTexture("assets/images/fond_boss_final.png");
+    m_boldFont = resources.getFont("assets/fonts/arialbd.ttf");
+    if (!background || !m_boldFont)
     {
-        std::cout << "Could not load fond_boss_final.png" << std::endl;
         return false;
     }
-    m_backgroundSprite.setTexture(m_backgroundTexture);
-    m_backgroundSprite.setScale(
-        static_cast<float>(m_windowSize.x) / m_backgroundTexture.getSize().x,
-        static_cast<float>(m_windowSize.y) / m_backgroundTexture.getSize().y
-    );
 
-    if (!m_boldFont.loadFromFile("assets/fonts/arialbd.ttf"))
-    {
-        std::cout << "Could not load arialbd.ttf" << std::endl;
-        return false;
-    }
+    m_backgroundSprite.setTexture(*background);
+    m_backgroundSprite.setScale(
+        static_cast<float>(m_windowSize.x) / background->getSize().x,
+        static_cast<float>(m_windowSize.y) / background->getSize().y
+    );
 
     return loadCodes("assets/boss.json");
 }
@@ -338,10 +335,10 @@ void BossScreen::draw(sf::RenderWindow& window) const
     if (m_state == FIGHTING)
     {
         const int seconds = static_cast<int>(std::ceil(remainingTime()));
-        drawCentered(window, std::to_string(seconds) + " s", m_boldFont, 38.f,
+        drawCentered(window, std::to_string(seconds) + " s", *m_boldFont, 38.f,
                      seconds <= 10 ? COLOR_WRONG : BROWN, TIME_BOX);
     }
-    drawCentered(window, std::to_string(m_attemptsLeft), m_boldFont, 34.f, BROWN, ATTEMPTS_BOX);
+    drawCentered(window, std::to_string(m_attemptsLeft), *m_boldFont, 34.f, BROWN, ATTEMPTS_BOX);
 
     drawCode(window);
     drawStatusBar(window);
@@ -412,13 +409,13 @@ void BossScreen::drawRules(sf::RenderWindow& window) const
     {
         const sf::FloatRect area(RULES_BOX.left, RULES_BOX.top + RULES_TITLE_HEIGHT + 5.f + row * 41.f,
                                  RULES_BOX.width, 41.f);
-        drawRuleText(window, text, bold ? m_boldFont : m_font, size, color, toScreen(area, m_windowSize));
+        drawRuleText(window, text, bold ? *m_boldFont : m_font, size, color, toScreen(area, m_windowSize));
     };
 
     drawFrame(RULES_BOX, PAPER);
     const sf::FloatRect title(RULES_BOX.left, RULES_BOX.top, RULES_BOX.width, RULES_TITLE_HEIGHT);
     drawFrame(title, GOLD);
-    drawRuleText(window, L"L'examen d'Orlando O.", m_boldFont, size + 4, BROWN, toScreen(title, m_windowSize));
+    drawRuleText(window, L"L'examen d'Orlando O.", *m_boldFont, size + 4, BROWN, toScreen(title, m_windowSize));
     drawLine(0, L"Recopie le code sans faute en " + std::to_wstring(static_cast<int>(TIME_LIMIT))
              + L" secondes.", true, BROWN);
     const bool last = m_attemptsLeft == 1;
@@ -434,19 +431,19 @@ void BossScreen::drawStatusBar(sf::RenderWindow& window) const
 {
     if (m_state == WON)
     {
-        drawCentered(window, L"Bravo ! Tu as battu Orlando O. !", m_boldFont, 34.f, COLOR_CORRECT, TITLE_BOX);
+        drawCentered(window, L"Bravo ! Tu as battu Orlando O. !", *m_boldFont, 34.f, COLOR_CORRECT, TITLE_BOX);
         drawCentered(window, L"Entrée : retour au menu", m_font, 24.f, BROWN, HELP_BOX);
         return;
     }
     if (m_state == LOST)
     {
-        drawCentered(window, L"Temps écoulé ! Orlando O. t'attend...", m_boldFont, 34.f, COLOR_WRONG, TITLE_BOX);
+        drawCentered(window, L"Temps écoulé ! Orlando O. t'attend...", *m_boldFont, 34.f, COLOR_WRONG, TITLE_BOX);
         drawCentered(window, L"Entrée : essai suivant   -   Échap : retour au menu", m_font, 24.f, BROWN, HELP_BOX);
         return;
     }
     if (m_state == GAME_OVER)
     {
-        drawCentered(window, L"Orlando O. a gagné ! Tu dois recommencer tout le jeu.", m_boldFont, 34.f, COLOR_WRONG, TITLE_BOX);
+        drawCentered(window, L"Orlando O. a gagné ! Tu dois recommencer tout le jeu.", *m_boldFont, 34.f, COLOR_WRONG, TITLE_BOX);
         drawCentered(window, L"Entrée : retour au menu", m_font, 24.f, BROWN, HELP_BOX);
         return;
     }

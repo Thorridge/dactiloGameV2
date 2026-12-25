@@ -24,6 +24,7 @@ add_executable(dactiloGame
     src/IntroVideo.cpp
     src/LevelScreen.cpp
     src/PopupManager.cpp
+    src/ResourceFactory.cpp
     src/TypingTest.cpp
     src/TextLoader.cpp
     include/BossScreen.h
@@ -40,6 +41,7 @@ add_executable(dactiloGame
     include/Level4Screen.h
     include/Level5Screen.h
     include/PopupManager.h
+    include/ResourceFactory.h
     include/TypingTest.h
     include/TextLoader.h
 )

@@ -59,18 +59,6 @@ namespace
         return min + (max - min) * (static_cast<float>(std::rand()) / RAND_MAX);
     }
 
-    bool loadTexture(sf::Texture& texture, const std::string& file)
-    {
-        if (!texture.loadFromFile(IMAGE_FOLDER + file))
-        {
-            std::cout << "Could not load " << IMAGE_FOLDER << file << std::endl;
-            return false;
-        }
-        texture.setSmooth(true);
-        texture.generateMipmap();   // the images are drawn much smaller than their real size
-        return true;
-    }
-
     // Smallest rectangle containing the visible pixels: the insect images have large
     // transparent margins, which must be neither measured nor clickable.
     sf::IntRect visibleBounds(const sf::Texture& texture)
@@ -103,9 +91,11 @@ namespace
     }
 }
 
-PopupManager::PopupManager(const sf::Font& font, const sf::Font& boldFont)
+PopupManager::PopupManager(const sf::Font& font)
     : m_font(font)
-    , m_boldFont(boldFont)
+    , m_boldFont(nullptr)
+    , m_icons()      // every pointer starts at nullptr
+    , m_insects()
     , m_active(false)
     , m_delayFactor(1.f)
     , m_nextPopupTime(0.f)
@@ -115,17 +105,21 @@ PopupManager::PopupManager(const sf::Font& font, const sf::Font& boldFont)
 {
 }
 
-void PopupManager::loadResources()
+void PopupManager::loadResources(ResourceFactory& resources)
 {
+    m_boldFont = resources.getFont("assets/fonts/arialbd.ttf");
+
+    // smooth = true: these images are drawn much smaller than their real size
     for (int i = 0; i < ICON_COUNT; ++i)
     {
-        loadTexture(m_icons[i], ICON_FILES[i]);   // without its icon, a popup is still drawn
+        m_icons[i] = resources.getTexture(IMAGE_FOLDER + ICON_FILES[i], true);   // without its icon, a popup is still drawn
     }
 
     m_loadedInsects.clear();
     for (int i = 0; i < INSECT_COUNT; ++i)
     {
-        if (loadTexture(m_insects[i], INSECT_FILES[i]))
+        m_insects[i] = resources.getTexture(IMAGE_FOLDER + INSECT_FILES[i], true);
+        if (m_insects[i])
         {
             m_loadedInsects.push_back(i);
         }
@@ -254,10 +248,10 @@ void PopupManager::addPopup()
 void PopupManager::addInsect()
 {
     const int insectIndex = m_loadedInsects[std::rand() % m_loadedInsects.size()];
-    const sf::IntRect visible = visibleBounds(m_insects[insectIndex]);
+    const sf::IntRect visible = visibleBounds(*m_insects[insectIndex]);
     const float scale = INSECT_WIDTHS[insectIndex] / visible.width;
 
-    m_insect = sf::Sprite(m_insects[insectIndex], visible);
+    m_insect = sf::Sprite(*m_insects[insectIndex], visible);
     m_insect.setOrigin(visible.width / 2.f, visible.height / 2.f);
     m_insect.setScale(scale, scale);
 
@@ -344,7 +338,7 @@ void PopupManager::drawPopup(sf::RenderWindow& window, const Popup& popup) const
     bar.setFillColor(dark);
     window.draw(bar);
 
-    sf::Text title(message.title, m_boldFont, 25);
+    sf::Text title(message.title, *m_boldFont, 25);
     title.setPosition(corner + sf::Vector2f(18.f, 8.f));
     title.setFillColor(sf::Color::White);
     window.draw(title);
@@ -367,11 +361,10 @@ void PopupManager::drawPopup(sf::RenderWindow& window, const Popup& popup) const
     window.draw(stroke);
 
     // Icon on the left, message on the right
-    const sf::Texture& texture = m_icons[message.icon];
-    if (texture.getSize().x > 0)
+    if (const sf::Texture* texture = m_icons[message.icon])
     {
-        sf::Sprite icon(texture);
-        icon.setScale(ICON_SIZE / texture.getSize().x, ICON_SIZE / texture.getSize().y);
+        sf::Sprite icon(*texture);
+        icon.setScale(ICON_SIZE / texture->getSize().x, ICON_SIZE / texture->getSize().y);
         icon.setPosition(corner + sf::Vector2f(22.f, TITLE_HEIGHT + 14.f));
         window.draw(icon);
     }
