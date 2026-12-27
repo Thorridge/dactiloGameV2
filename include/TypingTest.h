@@ -7,35 +7,34 @@
 #include <vector>
 
 // =============================================================================
-// TypingTest is the shared typing engine across all levels.
-// It displays the text, handles input, colours letters, counts errors,
-// and measures time. LevelScreen remains responsible for scenery and buttons.
+// TypingTest est le moteur de frappe commun à tous les niveaux.
+// Il affiche le texte, gère la saisie, colore les lettres, compte les erreurs
+// et mesure le temps. LevelScreen reste responsable du décor et des boutons.
 // =============================================================================
 class TypingTest
 {
 public:
+    TypingTest();
     explicit TypingTest(const sf::Font& font);
-    TypingTest(const TypingTest& other);
-    TypingTest& operator=(const TypingTest& other);
+    TypingTest(const TypingTest& autre);
+    TypingTest& operator=(const TypingTest& autre);
     ~TypingTest();
 
-    // Prepares new text within the given area, with automatic line wrapping.
+    // Associe une police à un objet construit sans police.
+    // À appeler avant setText() lorsque le constructeur par défaut est utilisé.
+    void setPolice(const sf::Font& font);
+
     void setText(const std::string& textUtf8, const sf::FloatRect& area, unsigned int fontSize);
 
-    // In rewind mode, a mistake moves back two words and briefly locks the keyboard.
-    // Otherwise, the incorrect letter appears in red and can be corrected with Backspace.
     void setRewindEnabled(bool active) { m_rewindEnabled = active; }
 
-    // Handles SFML events and typed characters.
     void handleEvent(const sf::Event& event);
 
     void draw(sf::RenderWindow& window, bool firstLineOnly = false) const;
 
-    // Stops the test and ignores subsequent keystrokes.
     void stop();
 
     bool hasStarted() const { return m_timerStarted; }
-    // Called after a printable character in per-word scoring mode.
     bool validateWord();
 
     bool isFinished() const { return m_finished; }
@@ -51,10 +50,10 @@ private:
     void createLetters();
     void updateColors();
     void rewindWords(int count);
-    void reassociateFont();
+    void reassocierPolice();
 
-    const sf::Font* m_font; // Non-owning pointer to the shared typeface.
-    unsigned int m_fontSize;
+    const sf::Font* m_font = nullptr;
+    unsigned int m_fontSize = 40;
     std::vector<std::size_t> m_lineStarts;
     std::size_t m_visibleLines = 1;
 
@@ -65,19 +64,18 @@ private:
     std::vector<sf::Text> m_letters;
 
     std::size_t m_wordStart = 0;
-    int m_errors;
-    bool m_finished;
-    bool m_stopped;
-    bool m_timerStarted;
+    int m_errors = 0;
+    bool m_finished = false;
+    bool m_stopped = false;
+    bool m_timerStarted = false;
     sf::Clock m_clock;
-    float m_finalTime;
-    bool m_rewindEnabled;
-    bool m_paused;
+    float m_finalTime = 0.f;
+    bool m_rewindEnabled = false;
+    bool m_paused = false;
     sf::Clock m_pauseClock;
 
-    // Time already elapsed before restarting the clocks during a copy.
-    float m_elapsedTimeBeforeCopy;
-    float m_pauseTimeBeforeCopy;
+    float m_tempsEcouleAvantCopie = 0.f;
+    float m_tempsPauseAvantCopie = 0.f;
 };
 
 #endif
