@@ -20,27 +20,27 @@ TypingTest::TypingTest(const sf::Font& font)
 {
 }
 
-TypingTest::TypingTest(const TypingTest& autre)
-    : m_font(autre.m_font)
-    , m_fontSize(autre.m_fontSize)
-    , m_lineStarts(autre.m_lineStarts)
-    , m_visibleLines(autre.m_visibleLines)
-    , m_target(autre.m_target)
-    , m_typed(autre.m_typed)
-    , m_displayText(autre.m_displayText)
-    , m_letters(autre.m_letters)
-    , m_wordStart(autre.m_wordStart)
-    , m_errors(autre.m_errors)
-    , m_finished(autre.m_finished)
-    , m_stopped(autre.m_stopped)
-    , m_timerStarted(autre.m_timerStarted)
-    , m_finalTime(autre.m_finalTime)
-    , m_rewindEnabled(autre.m_rewindEnabled)
-    , m_paused(autre.m_paused)
-    , m_tempsEcouleAvantCopie(autre.getTime())
-    , m_tempsPauseAvantCopie(
-          autre.m_paused
-              ? autre.m_tempsPauseAvantCopie + autre.m_pauseClock.getElapsedTime().asSeconds()
+TypingTest::TypingTest(const TypingTest& other)
+    : m_font(other.m_font)
+    , m_fontSize(other.m_fontSize)
+    , m_lineStarts(other.m_lineStarts)
+    , m_visibleLines(other.m_visibleLines)
+    , m_target(other.m_target)
+    , m_typed(other.m_typed)
+    , m_displayText(other.m_displayText)
+    , m_letters(other.m_letters)
+    , m_wordStart(other.m_wordStart)
+    , m_errors(other.m_errors)
+    , m_finished(other.m_finished)
+    , m_stopped(other.m_stopped)
+    , m_timerStarted(other.m_timerStarted)
+    , m_finalTime(other.m_finalTime)
+    , m_rewindEnabled(other.m_rewindEnabled)
+    , m_paused(other.m_paused)
+    , m_elapsedTimeBeforeCopy(other.getTime())
+    , m_pauseTimeBeforeCopy(
+          other.m_paused
+              ? other.m_pauseTimeBeforeCopy + other.m_pauseClock.getElapsedTime().asSeconds()
               : 0.f)
 {
     if (m_letters.empty())
@@ -50,69 +50,69 @@ TypingTest::TypingTest(const TypingTest& autre)
 
     m_clock.restart();
     m_pauseClock.restart();
-    reassocierPolice();
+    reassociateFont();
 }
 
-TypingTest& TypingTest::operator=(const TypingTest& autre)
+TypingTest& TypingTest::operator=(const TypingTest& other)
 {
-    if (this == &autre)
+    if (this == &other)
     {
         return *this;
     }
 
-    const float tempsEcoule = autre.getTime();
+    const float elapsedTime = other.getTime();
 
-    const float tempsPause = autre.m_paused
-        ? autre.m_tempsPauseAvantCopie + autre.m_pauseClock.getElapsedTime().asSeconds()
+    const float pauseTime = other.m_paused
+        ? other.m_pauseTimeBeforeCopy + other.m_pauseClock.getElapsedTime().asSeconds()
         : 0.f;
 
-    std::vector<std::size_t> lignesCopie(autre.m_lineStarts);
-    std::vector<sf::Text> lettresCopie(autre.m_letters);
+    std::vector<std::size_t> linesCopy(other.m_lineStarts);
+    std::vector<sf::Text> lettersCopy(other.m_letters);
 
-    if (lettresCopie.empty())
+    if (lettersCopy.empty())
     {
-        lettresCopie.reserve(1);
+        lettersCopy.reserve(1);
     }
 
-    sf::String cibleCopie(autre.m_target);
-    sf::String saisieCopie(autre.m_typed);
-    sf::Text texteAfficheCopie(autre.m_displayText);
+    sf::String targetCopy(other.m_target);
+    sf::String typedCopy(other.m_typed);
+    sf::Text displayTextCopy(other.m_displayText);
 
-    m_font = autre.m_font;
-    m_fontSize = autre.m_fontSize;
-    m_lineStarts.swap(lignesCopie);
-    m_visibleLines = autre.m_visibleLines;
-    m_target = cibleCopie;
-    m_typed = saisieCopie;
-    m_displayText = texteAfficheCopie;
-    m_letters.swap(lettresCopie);
-    m_wordStart = autre.m_wordStart;
-    m_errors = autre.m_errors;
-    m_finished = autre.m_finished;
-    m_stopped = autre.m_stopped;
-    m_timerStarted = autre.m_timerStarted;
-    m_finalTime = autre.m_finalTime;
-    m_rewindEnabled = autre.m_rewindEnabled;
-    m_paused = autre.m_paused;
-    m_tempsEcouleAvantCopie = tempsEcoule;
-    m_tempsPauseAvantCopie = tempsPause;
+    m_font = other.m_font;
+    m_fontSize = other.m_fontSize;
+    m_lineStarts.swap(linesCopy);
+    m_visibleLines = other.m_visibleLines;
+    m_target = targetCopy;
+    m_typed = typedCopy;
+    m_displayText = displayTextCopy;
+    m_letters.swap(lettersCopy);
+    m_wordStart = other.m_wordStart;
+    m_errors = other.m_errors;
+    m_finished = other.m_finished;
+    m_stopped = other.m_stopped;
+    m_timerStarted = other.m_timerStarted;
+    m_finalTime = other.m_finalTime;
+    m_rewindEnabled = other.m_rewindEnabled;
+    m_paused = other.m_paused;
+    m_elapsedTimeBeforeCopy = elapsedTime;
+    m_pauseTimeBeforeCopy = pauseTime;
 
     m_clock.restart();
     m_pauseClock.restart();
-    reassocierPolice();
+    reassociateFont();
 
     return *this;
 }
 
 TypingTest::~TypingTest() = default;
 
-void TypingTest::setPolice(const sf::Font& font)
+void TypingTest::setFont(const sf::Font& font)
 {
     m_font = &font;
-    reassocierPolice();
+    reassociateFont();
 }
 
-void TypingTest::reassocierPolice()
+void TypingTest::reassociateFont()
 {
     if (m_font == nullptr)
     {
@@ -121,9 +121,9 @@ void TypingTest::reassocierPolice()
 
     m_displayText.setFont(*m_font);
 
-    for (sf::Text& lettre : m_letters)
+    for (sf::Text& letter : m_letters)
     {
-        lettre.setFont(*m_font);
+        letter.setFont(*m_font);
     }
 }
 
@@ -131,7 +131,7 @@ void TypingTest::setText(const std::string& textUtf8, const sf::FloatRect& area,
 {
     if (m_font == nullptr)
     {
-        throw std::logic_error("TypingTest::setText nécessite une police définie avec setPolice().");
+        throw std::logic_error("TypingTest::setText requires a font set with setFont().");
     }
 
     m_fontSize = fontSize;
@@ -145,8 +145,8 @@ void TypingTest::setText(const std::string& textUtf8, const sf::FloatRect& area,
     m_timerStarted = false;
     m_finalTime = 0.f;
     m_paused = false;
-    m_tempsEcouleAvantCopie = 0.f;
-    m_tempsPauseAvantCopie = 0.f;
+    m_elapsedTimeBeforeCopy = 0.f;
+    m_pauseTimeBeforeCopy = 0.f;
 
     m_clock.restart();
     m_pauseClock.restart();
@@ -160,7 +160,7 @@ void TypingTest::setText(const std::string& textUtf8, const sf::FloatRect& area,
     createLetters();
 }
 
-// Découpe le texte en lignes en remplaçant certains espaces par des retours à la ligne.
+// Wraps the text into lines by replacing selected spaces with newlines.
 void TypingTest::wrapText(const sf::FloatRect& area)
 {
     sf::Text measurement("", *m_font, m_fontSize);
@@ -211,9 +211,9 @@ void TypingTest::createLetters()
 
     for (std::size_t i = 0; i < m_target.getSize(); ++i)
     {
-        sf::Text lettre(sf::String(m_target[i]), *m_font, m_fontSize);
-        lettre.setPosition(m_displayText.findCharacterPos(i));
-        m_letters.push_back(lettre);
+        sf::Text letter(sf::String(m_target[i]), *m_font, m_fontSize);
+        letter.setPosition(m_displayText.findCharacterPos(i));
+        m_letters.push_back(letter);
     }
 }
 
@@ -221,9 +221,9 @@ void TypingTest::updateColors()
 {
     for (std::size_t i = 0; i < m_typed.getSize(); ++i)
     {
-        const bool correcte = (m_typed[i] == m_target[i]);
+        const bool isCorrect = (m_typed[i] == m_target[i]);
 
-        if (!correcte && m_target[i] == ' ')
+        if (!isCorrect && m_target[i] == ' ')
         {
             m_letters[i].setString(sf::String("_"));
         }
@@ -232,7 +232,7 @@ void TypingTest::updateColors()
             m_letters[i].setString(sf::String(m_target[i]));
         }
 
-        m_letters[i].setFillColor(correcte ? COLOR_CORRECT : COLOR_WRONG);
+        m_letters[i].setFillColor(isCorrect ? COLOR_CORRECT : COLOR_WRONG);
     }
 }
 
@@ -245,38 +245,38 @@ void TypingTest::handleEvent(const sf::Event& event)
 
     if (m_paused)
     {
-        const float tempsPause =
-            m_tempsPauseAvantCopie + m_pauseClock.getElapsedTime().asSeconds();
+        const float pauseTime =
+            m_pauseTimeBeforeCopy + m_pauseClock.getElapsedTime().asSeconds();
 
-        if (tempsPause < PAUSE_DURATION)
+        if (pauseTime < PAUSE_DURATION)
         {
             return;
         }
 
         m_paused = false;
-        m_tempsPauseAvantCopie = 0.f;
+        m_pauseTimeBeforeCopy = 0.f;
     }
 
-    const sf::Uint32 caractere = event.text.unicode;
+    const sf::Uint32 character = event.text.unicode;
 
-    if (caractere == 8)
+    if (character == 8)
     {
         if (m_typed.getSize() > m_wordStart)
         {
             m_typed.erase(m_typed.getSize() - 1);
         }
     }
-    else if (caractere >= 32 && caractere != 127 &&
+    else if (character >= 32 && character != 127 &&
              m_typed.getSize() < m_target.getSize())
     {
         if (!m_timerStarted)
         {
-            m_tempsEcouleAvantCopie = 0.f;
+            m_elapsedTimeBeforeCopy = 0.f;
             m_clock.restart();
             m_timerStarted = true;
         }
 
-        if (m_target[m_typed.getSize()] != caractere)
+        if (m_target[m_typed.getSize()] != character)
         {
             ++m_errors;
 
@@ -284,15 +284,15 @@ void TypingTest::handleEvent(const sf::Event& event)
             {
                 rewindWords(REWIND_WORDS);
                 m_paused = true;
-                m_tempsPauseAvantCopie = 0.f;
+                m_pauseTimeBeforeCopy = 0.f;
                 m_pauseClock.restart();
                 return;
             }
         }
 
-        m_typed += sf::String(caractere);
+        m_typed += sf::String(character);
 
-        // Le temps est enregistré avant le passage à l'état terminé.
+        // Time is recorded before transitioning to the finished state.
         if (m_typed.getSize() == m_target.getSize())
         {
             m_finalTime = getTime();
@@ -337,7 +337,7 @@ bool TypingTest::validateWord()
 
     const std::size_t startIndex = m_wordStart;
     m_wordStart = endIndex;
-    bool contientLettre = false;
+    bool containsLetter = false;
 
     for (std::size_t i = startIndex; i < endIndex; ++i)
     {
@@ -346,18 +346,18 @@ bool TypingTest::validateWord()
             return false;
         }
 
-        const sf::Uint32 caractere = m_target[i];
+        const sf::Uint32 character = m_target[i];
 
-        if ((caractere >= 'A' && caractere <= 'Z') ||
-            (caractere >= 'a' && caractere <= 'z') ||
-            (caractere >= '0' && caractere <= '9') ||
-            (caractere >= 0xC0 && caractere <= 0x2AF))
+        if ((character >= 'A' && character <= 'Z') ||
+            (character >= 'a' && character <= 'z') ||
+            (character >= '0' && character <= '9') ||
+            (character >= 0xC0 && character <= 0x2AF))
         {
-            contientLettre = true;
+            containsLetter = true;
         }
     }
 
-    return contientLettre;
+    return containsLetter;
 }
 
 void TypingTest::stop()
@@ -419,15 +419,15 @@ void TypingTest::draw(sf::RenderWindow& window, bool firstLineOnly) const
 
     if (!m_finished && !m_stopped)
     {
-        sf::RectangleShape curseur(
+        sf::RectangleShape cursor(
             sf::Vector2f(m_fontSize / 14.f + 1.f, m_fontSize * 1.15f));
 
-        curseur.setPosition(
+        cursor.setPosition(
             m_displayText.findCharacterPos(position) +
             sf::Vector2f(0.f, m_fontSize * 0.1f));
 
-        curseur.setFillColor(CURSOR_COLOR);
-        window.draw(curseur, offset);
+        cursor.setFillColor(CURSOR_COLOR);
+        window.draw(cursor, offset);
     }
 }
 
@@ -443,7 +443,7 @@ float TypingTest::getTime() const
         return m_finalTime;
     }
 
-    return m_tempsEcouleAvantCopie +
+    return m_elapsedTimeBeforeCopy +
            m_clock.getElapsedTime().asSeconds();
 }
 
@@ -460,12 +460,12 @@ float TypingTest::getProgress() const
 
 float TypingTest::getWordsPerMinute() const
 {
-    const float tempsEcoule = getTime();
+    const float elapsedTime = getTime();
 
-    if (tempsEcoule <= 0.f)
+    if (elapsedTime <= 0.f)
     {
         return 0.f;
     }
 
-    return (m_target.getSize() / 5.f) / (tempsEcoule / 60.f);
+    return (m_target.getSize() / 5.f) / (elapsedTime / 60.f);
 }

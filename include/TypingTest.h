@@ -7,22 +7,22 @@
 #include <vector>
 
 // =============================================================================
-// TypingTest est le moteur de frappe commun à tous les niveaux.
-// Il affiche le texte, gère la saisie, colore les lettres, compte les erreurs
-// et mesure le temps. LevelScreen reste responsable du décor et des boutons.
+// TypingTest is the common typing engine across all levels.
+// It displays the text, handles input, colors letters, counts errors,
+// and measures time. LevelScreen remains responsible for scenery and buttons.
 // =============================================================================
 class TypingTest
 {
 public:
     TypingTest();
     explicit TypingTest(const sf::Font& font);
-    TypingTest(const TypingTest& autre);
-    TypingTest& operator=(const TypingTest& autre);
+    TypingTest(const TypingTest& other);
+    TypingTest& operator=(const TypingTest& other);
     ~TypingTest();
 
-    // Associe une police à un objet construit sans police.
-    // À appeler avant setText() lorsque le constructeur par défaut est utilisé.
-    void setPolice(const sf::Font& font);
+    // Associates a font with an object constructed without a font.
+    // Must be called before setText() when the default constructor is used.
+    void setFont(const sf::Font& font);
 
     void setText(const std::string& textUtf8, const sf::FloatRect& area, unsigned int fontSize);
 
@@ -50,7 +50,7 @@ private:
     void createLetters();
     void updateColors();
     void rewindWords(int count);
-    void reassocierPolice();
+    void reassociateFont();
 
     const sf::Font* m_font = nullptr;
     unsigned int m_fontSize = 40;
@@ -74,8 +74,8 @@ private:
     bool m_paused = false;
     sf::Clock m_pauseClock;
 
-    float m_tempsEcouleAvantCopie = 0.f;
-    float m_tempsPauseAvantCopie = 0.f;
+    float m_elapsedTimeBeforeCopy = 0.f;
+    float m_pauseTimeBeforeCopy = 0.f;
 };
 
 #endif
